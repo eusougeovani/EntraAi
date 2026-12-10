@@ -18,7 +18,7 @@ const firebaseConfig = {
   appId: "1:27167543559:web:1b0d400acacc8f41edf5a2",
   measurementId: "G-2JK92JP3YH"
 };
-const EMAILS_AUTORIZADOS = ["adm.geovanisantos@gmail.com"];
+const EMAILS_AUTORIZADOS = ["adm.geovanisantos@gmail.com", "nayralice.cl@gmail.com"];
 /* ========================================== */
 
 const app = initializeApp(firebaseConfig);
