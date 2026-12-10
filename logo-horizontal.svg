@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 220" width="820" height="220">
+<g transform="translate(10,10) scale(0.390625)">
+<defs>
+  <radialGradient id="hbg" cx="35%" cy="25%" r="90%"><stop offset="0" stop-color="#128a65"/><stop offset="1" stop-color="#07463a"/></radialGradient>
+  <linearGradient id="hok" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4be3a6"/><stop offset="1" stop-color="#1fbf7a"/></linearGradient>
+  <mask id="htk"><rect width="512" height="512" fill="#fff"/><circle cx="146" cy="316" r="17" fill="#000"/><circle cx="366" cy="316" r="17" fill="#000"/></mask>
+</defs>
+<rect width="512" height="512" rx="112" fill="url(#hbg)"/>
+<g transform="rotate(-5 256 240)">
+  <rect x="150" y="100" width="220" height="300" rx="30" fill="#000" opacity=".25" transform="translate(0,10)" mask="url(#htk)"/>
+  <rect x="146" y="84" width="220" height="300" rx="30" fill="#f4fbf8" mask="url(#htk)"/>
+  <g fill="#0b5d46"><rect x="176" y="112" width="48" height="48" rx="10"/><rect x="185" y="121" width="30" height="30" rx="5" fill="#fff"/><rect x="193" y="129" width="14" height="14" rx="3"/><rect x="288" y="112" width="48" height="48" rx="10"/><rect x="297" y="121" width="30" height="30" rx="5" fill="#fff"/><rect x="305" y="129" width="14" height="14" rx="3"/><rect x="176" y="224" width="48" height="48" rx="10"/><rect x="185" y="233" width="30" height="30" rx="5" fill="#fff"/><rect x="193" y="241" width="14" height="14" rx="3"/><rect x="240" y="112" width="13" height="13" rx="3"/><rect x="272" y="128" width="13" height="13" rx="3"/><rect x="224" y="128" width="13" height="13" rx="3"/><rect x="256" y="144" width="13" height="13" rx="3"/><rect x="176" y="176" width="13" height="13" rx="3"/><rect x="208" y="176" width="13" height="13" rx="3"/><rect x="240" y="176" width="13" height="13" rx="3"/><rect x="256" y="176" width="13" height="13" rx="3"/><rect x="288" y="176" width="13" height="13" rx="3"/><rect x="320" y="176" width="13" height="13" rx="3"/><rect x="192" y="192" width="13" height="13" rx="3"/><rect x="224" y="192" width="13" height="13" rx="3"/><rect x="272" y="192" width="13" height="13" rx="3"/><rect x="304" y="192" width="13" height="13" rx="3"/><rect x="240" y="208" width="13" height="13" rx="3"/><rect x="256" y="208" width="13" height="13" rx="3"/><rect x="288" y="208" width="13" height="13" rx="3"/><rect x="320" y="208" width="13" height="13" rx="3"/><rect x="240" y="224" width="13" height="13" rx="3"/><rect x="272" y="224" width="13" height="13" rx="3"/><rect x="304" y="224" width="13" height="13" rx="3"/><rect x="256" y="240" width="13" height="13" rx="3"/><rect x="288" y="240" width="13" height="13" rx="3"/><rect x="320" y="240" width="13" height="13" rx="3"/><rect x="240" y="256" width="13" height="13" rx="3"/><rect x="272" y="256" width="13" height="13" rx="3"/></g>
+  <line x1="172" y1="316" x2="340" y2="316" stroke="#9fd8c0" stroke-width="4" stroke-dasharray="10 8" stroke-linecap="round"/>
+  <rect x="176" y="338" width="90" height="12" rx="6" fill="#bfe6d6"/>
+  <rect x="176" y="358" width="60" height="12" rx="6" fill="#d6f0e5"/>
+</g>
+<circle cx="360" cy="352" r="78" fill="url(#hok)" stroke="#0b5d46" stroke-width="14"/>
+<path d="M326 354 L350 380 L396 326" fill="none" stroke="#fff" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="236" y="142" font-family="Poppins, Nunito, Arial Rounded MT Bold, Arial, sans-serif" font-weight="800" font-size="104" letter-spacing="-2"><tspan fill="#0b5d46">Entra</tspan><tspan fill="#1fbf7a">Aí</tspan></text>
+</svg>
