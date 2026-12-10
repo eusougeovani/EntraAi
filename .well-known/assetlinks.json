@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.vercel.entraai.twa",
+        "sha256_cert_fingerprints": ["6B:9D:ED:8B:CA:77:2A:62:07:2D:75:75:D1:47:E0:E3:6E:5B:4A:6B:C7:D6:FA:6A:5F:61:8A:9D:54:D0:EB:60"]
+      }
+    }]
