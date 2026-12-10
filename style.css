@@ -44,7 +44,7 @@ main{padding:12px;max-width:640px;margin:0 auto}
 .filtros{display:flex;gap:6px;margin:6px 0}
 .filtros button{flex:1;padding:10px;border:2px solid #0b5d46;background:#fff;color:#0b5d46;font-weight:bold;border-radius:4px}
 .filtros button.ativa{background:#0b5d46;color:#fff}
-.filtros .btn{border:0;color:#fff}
+.filtros .btn{border:0;color:#fff;background:#546e7a}
 #lista{list-style:none;padding:0;margin:8px 0}
 .item{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#fff;border:1px solid #b0bec5;border-left:6px solid #111827;padding:10px;margin:6px 0}
 .item.presente{border-left-color:#DC2626}
