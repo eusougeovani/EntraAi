@@ -12,12 +12,19 @@ import { getFirestore, doc, getDoc, setDoc, deleteDoc, getDocs, writeBatch, coll
 
 /* ====== CONFIGURAÇÃO ======
    Preenchida em config.js (copie de config.example.js). Veja o README. */
-import { firebaseConfig, EMAILS_AUTORIZADOS } from "./config.js";
+import { firebaseConfig } from "./config.js";
 /* =========================== */
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
+
+// Cada conta Google tem o seu próprio espaço de dados: usuarios/{uid}/...
+// (as regras do Firestore garantem que ninguém lê ou altera o espaço de outra conta)
+let uid = null;
+const colP = () => collection(db, "usuarios", uid, "participantes");
+const refP = (codigo) => doc(db, "usuarios", uid, "participantes", codigo);
+const refCfg = (nome) => doc(db, "usuarios", uid, "config", nome);
 
 /* ---------- Utilitários ---------- */
 const $ = (s) => document.querySelector(s);
@@ -76,13 +83,8 @@ $("#btn-login").onclick = async () => {
 getRedirectResult(auth).catch((e) => mostrarMsgLogin("Falha no login: " + e.code));
 
 onAuthStateChanged(auth, async (user) => {
-  if (!user) { pararTudo(); $("#app").hidden = true; $("#tela-login").hidden = false; return; }
-  const email = (user.email || "").toLowerCase();
-  if (!EMAILS_AUTORIZADOS.map((e) => e.toLowerCase()).includes(email)) {
-    await signOut(auth); // bloqueia imediatamente
-    mostrarMsgLogin("Acesso não autorizado para este e-mail");
-    return;
-  }
+  if (!user) { uid = null; pararTudo(); $("#app").hidden = true; $("#tela-login").hidden = false; return; }
+  uid = user.uid;
   mostrarMsgLogin("");
   $("#tela-login").hidden = true; $("#app").hidden = false;
   $("#email-logado").textContent = user.email;
@@ -99,11 +101,11 @@ function pararTudo() { unsubs.forEach((u) => u()); unsubs = []; pararCamera(); }
 function iniciarSincronizacao() {
   pararTudo();
   const erro = (e) => toast("Erro de sincronização: " + e.code, true);
-  unsubs.push(onSnapshot(collection(db, "participantes"), (snap) => {
+  unsubs.push(onSnapshot(colP(), (snap) => {
     participantes = snap.docs.map((d) => d.data());
     renderLista(); renderContador();
   }, erro));
-  unsubs.push(onSnapshot(doc(db, "config", "evento"), (s) => {
+  unsubs.push(onSnapshot(refCfg("evento"), (s) => {
     eventoNome = s.exists() ? s.data().nome || "" : "";
     if (document.activeElement !== $("#evento")) $("#evento").value = eventoNome;
   }, erro));
@@ -111,7 +113,7 @@ function iniciarSincronizacao() {
 
 $("#evento").addEventListener("change", async (e) => {
   eventoNome = e.target.value.trim();
-  try { await setDoc(doc(db, "config", "evento"), { nome: eventoNome }, { merge: true }); toast("Nome do evento salvo"); }
+  try { await setDoc(refCfg("evento"), { nome: eventoNome }, { merge: true }); toast("Nome do evento salvo"); }
   catch (err) { toast("Não foi possível salvar: " + err.code, true); }
 });
 
@@ -205,7 +207,7 @@ $("#form-cadastro").addEventListener("submit", async (e) => {
   try {
     // Transação: reserva números sequenciais sem risco de duplicar entre dispositivos
     const criados = await runTransaction(db, async (tx) => {
-      const cRef = doc(db, "config", "contador");
+      const cRef = refCfg("contador");
       const cs = await tx.get(cRef);
       let n = cs.exists() ? cs.data().n : 0;
       const saida = [];
@@ -216,7 +218,7 @@ $("#form-cadastro").addEventListener("submit", async (e) => {
           ordem: n, nome: p.nome, sobrenome: p.sobrenome, nomeCompleto: `${p.nome} ${p.sobrenome}`,
           tipo: p.tipo, codigo, presente: false, horarioCheckin: null
         };
-        tx.set(doc(db, "participantes", codigo), reg); // ID do documento = código
+        tx.set(refP(codigo), reg); // ID do documento = código
         saida.push(reg);
       }
       tx.set(cRef, { n });
@@ -288,7 +290,7 @@ function pedirExclusao(p) {
     <p><b>${fmtOrdem(p.ordem)} · ${esc(p.nomeCompleto)}</b></p>
     <p>O QR Code desta pessoa deixará de funcionar. Esta ação não pode ser desfeita.</p>`, [
     ["Sim, excluir", "vermelho", async () => {
-      try { await deleteDoc(doc(db, "participantes", p.codigo)); toast("Cadastro excluído"); }
+      try { await deleteDoc(refP(p.codigo)); toast("Cadastro excluído"); }
       catch (e) { toast("Erro ao excluir: " + (e.code || e.message), true); }
       fecharModal();
     }],
@@ -306,13 +308,13 @@ function pedirExclusaoTotal() {
     ["Excluir tudo", "vermelho", async () => {
       if ($("#confirma-txt").value.trim().toUpperCase() !== "EXCLUIR") return toast("Digite EXCLUIR para confirmar", true);
       try {
-        const docs = (await getDocs(collection(db, "participantes"))).docs;
+        const docs = (await getDocs(colP())).docs;
         for (let i = 0; i < docs.length; i += 400) {           // lotes de até 400 (limite do Firestore: 500)
           const lote = writeBatch(db);
           docs.slice(i, i + 400).forEach((d) => lote.delete(d.ref));
           await lote.commit();
         }
-        await setDoc(doc(db, "config", "contador"), { n: 0 });
+        await setDoc(refCfg("contador"), { n: 0 });
         toast("Todos os cadastros foram excluídos");
       } catch (e) { toast("Erro ao excluir: " + (e.code || e.message), true); }
       fecharModal();
@@ -378,7 +380,8 @@ async function buscar(entrada) {
   entrada = entrada.trim();
   const m = entrada.match(/^#?(\d{1,6})$/);
   if (m) return participantes.find((p) => p.ordem === Number(m[1])) || null;
-  try { const s = await getDoc(doc(db, "participantes", entrada)); return s.exists() ? s.data() : null; }
+  if (!/^[A-Za-z0-9]{6,40}$/.test(entrada)) return null;   // só aceita códigos no formato esperado
+  try { const s = await getDoc(refP(entrada)); return s.exists() ? s.data() : null; }
   catch (_) { return null; }
 }
 
@@ -410,7 +413,7 @@ async function confirmar(codigo) {
   try {
     // Transação garante que dois celulares não confirmem o mesmo QR ao mesmo tempo
     const r = await runTransaction(db, async (tx) => {
-      const ref = doc(db, "participantes", codigo);
+      const ref = refP(codigo);
       const s = await tx.get(ref);
       if (!s.exists()) return { invalido: true };
       if (s.data().presente) return { ja: s.data() };
