@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
+
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,83 +14,87 @@
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
+
 <body>
 
-<!-- ============ TELA DE BLOQUEIO / LOGIN ============ -->
-<section id="tela-login">
-  <div class="caixa-login">
-    <img src="logo-512.png" alt="EntraAí" class="logo-login">
-    <p>Credenciamento e controle de presença.<br>Acesso restrito: entre com uma conta Google autorizada.</p>
-    <button id="btn-login" class="btn azul grande">Entrar com Google</button>
-    <p id="msg-login" class="erro-txt"></p>
-  </div>
-</section>
-
-<!-- ============ PAINEL PRINCIPAL ============ -->
-<div id="app" hidden>
-  <header class="topo">
-    <input id="evento" class="evento" placeholder="Nome do evento" aria-label="Nome do evento">
-    <div class="linha-topo">
-      <strong id="contador">Presentes: 0 / Total: 0</strong>
-      <span class="usuario"><span id="email-logado"></span> <button id="btn-sair" class="btn mini">Sair</button></span>
+  <!-- ============ TELA DE BLOQUEIO / LOGIN ============ -->
+  <section id="tela-login">
+    <div class="caixa-login">
+      <img src="logo-512.png" alt="EntraAí" class="logo-login">
+      <p>Credenciamento e controle de presença.<br>Acesso restrito: entre com uma conta Google autorizada.</p>
+      <button id="btn-login" class="btn azul grande">Entrar com Google</button>
+      <p id="msg-login" class="erro-txt"></p>
     </div>
-  </header>
+  </section>
 
-  <nav class="abas">
-    <button data-aba="cadastro" class="ativa">Cadastro</button>
-    <button data-aba="lista">Lista</button>
-    <button data-aba="leitor">Leitor QR</button>
-  </nav>
-
-  <main>
-    <!-- ABA 1: CADASTRO -->
-    <section id="aba-cadastro" class="aba">
-      <form id="form-cadastro" autocomplete="off">
-        <h2>Participante principal</h2>
-        <input id="titular-nome" placeholder="Nome" required>
-        <input id="titular-sobrenome" placeholder="Sobrenome" required>
-        <div id="convidados"></div>
-        <button type="button" id="btn-add-conv" class="btn cinza">+ Adicionar convidado</button>
-        <button type="submit" class="btn verde grande">Cadastrar e gerar credenciais</button>
-      </form>
-      <div id="resultado"></div>
-    </section>
-
-    <!-- ABA 2: LISTA -->
-    <section id="aba-lista" class="aba" hidden>
-      <input id="busca" type="search" placeholder="Buscar por nome ou nº (ex.: 001)">
-      <div class="filtros">
-        <button data-filtro="todos" class="ativa">Todos</button>
-        <button data-filtro="pendentes">Pendentes</button>
-        <button data-filtro="presentes">Presentes</button>
+  <!-- ============ PAINEL PRINCIPAL ============ -->
+  <div id="app" hidden>
+    <header class="topo">
+      <input id="evento" class="evento" placeholder="Nome do evento" aria-label="Nome do evento">
+      <div class="linha-topo">
+        <strong id="contador">Presentes: 0 / Total: 0</strong>
+        <span class="usuario"><span id="email-logado"></span> <button id="btn-sair"
+            class="btn mini">Sair</button></span>
       </div>
-      <div class="filtros">
-        <button id="btn-json" class="btn cinza">Backup JSON</button>
-        <button id="btn-csv" class="btn cinza">Backup CSV</button>
-      </div>
-      <ul id="lista"></ul>
-    </section>
+    </header>
 
-    <!-- ABA 3: LEITOR -->
-    <section id="aba-leitor" class="aba" hidden>
-      <div id="leitor"></div>
-      <p id="status-camera" class="dica">Câmera desligada.</p>
-      <button id="btn-camera" class="btn azul">Ligar câmera</button>
-      <h2>Validação manual</h2>
-      <div class="manual">
-        <input id="manual" placeholder="#001 ou código">
-        <button id="btn-manual" class="btn azul">Validar</button>
-      </div>
-    </section>
-  </main>
-</div>
+    <nav class="abas">
+      <button data-aba="cadastro" class="ativa">Cadastro</button>
+      <button data-aba="lista">Lista</button>
+      <button data-aba="leitor">Portaria</button>
+    </nav>
 
-<!-- MODAL DE RESULTADO DA LEITURA -->
-<div id="modal" hidden>
-  <div id="modal-caixa"></div>
-</div>
-<div id="toast" hidden></div>
+    <main>
+      <!-- ABA 1: CADASTRO -->
+      <section id="aba-cadastro" class="aba">
+        <form id="form-cadastro" autocomplete="off">
+          <h2>Participante principal</h2>
+          <input id="titular-nome" placeholder="Nome" required>
+          <input id="titular-sobrenome" placeholder="Sobrenome" required>
+          <div id="convidados"></div>
+          <button type="button" id="btn-add-conv" class="btn cinza">+ Adicionar convidado</button>
+          <button type="submit" class="btn verde grande">Cadastrar e gerar credenciais</button>
+        </form>
+        <div id="resultado"></div>
+      </section>
 
-<script type="module" src="app.js"></script>
+      <!-- ABA 2: LISTA -->
+      <section id="aba-lista" class="aba" hidden>
+        <input id="busca" type="search" placeholder="Buscar por nome ou nº (ex.: 001)">
+        <div class="filtros">
+          <button data-filtro="todos" class="ativa">Todos</button>
+          <button data-filtro="pendentes">Pendentes</button>
+          <button data-filtro="presentes">Presentes</button>
+        </div>
+        <div class="filtros">
+          <button id="btn-json" class="btn cinza">Backup JSON</button>
+          <button id="btn-csv" class="btn cinza">Backup CSV</button>
+          <button id="btn-excluir-todos" class="btn vermelho">Excluir todos</button>
+        </div>
+        <ul id="lista"></ul>
+      </section>
+
+      <!-- ABA 3: LEITOR -->
+      <section id="aba-leitor" class="aba" hidden>
+        <div id="leitor"></div>
+        <p id="status-camera" class="dica">Câmera desligada.</p>
+        <button id="btn-camera" class="btn azul">Ligar câmera</button>
+        <h2>Validação manual</h2>
+        <div class="manual">
+          <input id="manual" placeholder="#001 ou código">
+          <button id="btn-manual" class="btn azul">Validar</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL DE RESULTADO DA LEITURA -->
+  <div id="modal" hidden>
+    <div id="modal-caixa"></div>
+  </div>
+  <div id="toast" hidden></div>
+
+  <script type="module" src="app.js"></script>
 </body>
+
 </html>

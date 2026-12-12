@@ -2,10 +2,12 @@
    CREDENCIAMENTO DE EVENTOS — app.js (Vanilla JS ES6 modular + Firebase v11)
    ===================================================================== */
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect,
-         getRedirectResult, onAuthStateChanged, signOut }
+import {
+  getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect,
+  getRedirectResult, onAuthStateChanged, signOut
+}
   from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, collection, onSnapshot, runTransaction }
+import { getFirestore, doc, getDoc, setDoc, deleteDoc, getDocs, writeBatch, collection, onSnapshot, runTransaction }
   from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
 /* ====== CONFIGURAÇÃO (PREENCHA AQUI) ====== */
@@ -218,8 +220,10 @@ $("#form-cadastro").addEventListener("submit", async (e) => {
       for (const p of pessoas) {
         n++;
         const codigo = gerarToken();
-        const reg = { ordem: n, nome: p.nome, sobrenome: p.sobrenome, nomeCompleto: `${p.nome} ${p.sobrenome}`,
-                      tipo: p.tipo, codigo, presente: false, horarioCheckin: null };
+        const reg = {
+          ordem: n, nome: p.nome, sobrenome: p.sobrenome, nomeCompleto: `${p.nome} ${p.sobrenome}`,
+          tipo: p.tipo, codigo, presente: false, horarioCheckin: null
+        };
         tx.set(doc(db, "participantes", codigo), reg); // ID do documento = código
         saida.push(reg);
       }
@@ -272,15 +276,59 @@ function renderLista() {
     <li class="item ${p.presente ? "presente" : "ausente"}">
       <div><b class="nome">${esc(p.nomeCompleto)}</b>
         <small>${fmtOrdem(p.ordem)} · ${esc(p.tipo)}${p.presente ? " · ✔ Presente às " + fmtHora(p.horarioCheckin) : ""}</small></div>
-      <button data-dl="${esc(p.codigo)}">PNG</button>
+      <div class="acoes"><button data-dl="${esc(p.codigo)}">PNG</button><button class="excluir" data-del="${esc(p.codigo)}">Excluir</button></div>
     </li>`).join("") || "<p class='dica'>Nenhum participante encontrado.</p>";
 }
 
 $("#lista").onclick = (e) => {
-  const cod = e.target.dataset?.dl;
-  const p = participantes.find((x) => x.codigo === cod);
-  if (p) baixarCredencial(p);
+  const { dl, del } = e.target.dataset;
+  const p = participantes.find((x) => x.codigo === (dl || del));
+  if (!p) return;
+  if (dl) baixarCredencial(p); else pedirExclusao(p);
 };
+
+/* ---------- Exclusão de cadastros ---------- */
+const fecharModal = () => ($("#modal").hidden = true);
+
+// Exclui UM cadastro (o QR Code dele deixa de funcionar; a numeração dos demais não muda)
+function pedirExclusao(p) {
+  abrirModal("negado", `<h2>Excluir cadastro?</h2>
+    <p><b>${fmtOrdem(p.ordem)} · ${esc(p.nomeCompleto)}</b></p>
+    <p>O QR Code desta pessoa deixará de funcionar. Esta ação não pode ser desfeita.</p>`, [
+    ["Sim, excluir", "vermelho", async () => {
+      try { await deleteDoc(doc(db, "participantes", p.codigo)); toast("Cadastro excluído"); }
+      catch (e) { toast("Erro ao excluir: " + (e.code || e.message), true); }
+      fecharModal();
+    }],
+    ["Cancelar", "cinza", fecharModal]
+  ]);
+}
+
+// Exclui TODOS os cadastros e reinicia a numeração em #001 (exige digitar EXCLUIR)
+function pedirExclusaoTotal() {
+  if (!participantes.length) return toast("Não há cadastros para excluir", true);
+  abrirModal("negado", `<h2>Excluir TODOS os cadastros?</h2>
+    <p>Serão apagados <b>${participantes.length}</b> cadastros e a numeração voltará para #001.
+    Esta ação não pode ser desfeita. Baixe o backup antes.</p>
+    <input id="confirma-txt" placeholder="Digite EXCLUIR para confirmar" autocomplete="off">`, [
+    ["Excluir tudo", "vermelho", async () => {
+      if ($("#confirma-txt").value.trim().toUpperCase() !== "EXCLUIR") return toast("Digite EXCLUIR para confirmar", true);
+      try {
+        const docs = (await getDocs(collection(db, "participantes"))).docs;
+        for (let i = 0; i < docs.length; i += 400) {           // lotes de até 400 (limite do Firestore: 500)
+          const lote = writeBatch(db);
+          docs.slice(i, i + 400).forEach((d) => lote.delete(d.ref));
+          await lote.commit();
+        }
+        await setDoc(doc(db, "config", "contador"), { n: 0 });
+        toast("Todos os cadastros foram excluídos");
+      } catch (e) { toast("Erro ao excluir: " + (e.code || e.message), true); }
+      fecharModal();
+    }],
+    ["Cancelar", "cinza", fecharModal]
+  ]);
+}
+$("#btn-excluir-todos").onclick = pedirExclusaoTotal;
 
 // Backups
 $("#btn-json").onclick = () => baixarBlob(
@@ -301,7 +349,7 @@ async function ligarCamera() {
   if (camLigada) return;
   if (!scanner) scanner = new Html5Qrcode("leitor");
   try {
-    await scanner.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 240, height: 240 } }, aoLer, () => {});
+    await scanner.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 240, height: 240 } }, aoLer, () => { });
     camLigada = true; processando = false;
     $("#status-camera").textContent = "📷 Câmera ativa — aponte para o QR Code.";
   } catch (e) {
@@ -309,7 +357,7 @@ async function ligarCamera() {
   }
 }
 async function pararCamera() {
-  if (scanner && camLigada) { try { await scanner.stop(); } catch (_) {} camLigada = false; }
+  if (scanner && camLigada) { try { await scanner.stop(); } catch (_) { } camLigada = false; }
   $("#status-camera").textContent = "Câmera desligada.";
 }
 $("#btn-camera").onclick = ligarCamera;
@@ -317,19 +365,19 @@ $("#btn-camera").onclick = ligarCamera;
 function aoLer(texto) {
   if (processando) return;
   processando = true;           // evita leituras duplicadas
-  try { scanner.pause(true); } catch (_) {}
+  try { scanner.pause(true); } catch (_) { }
   validar(texto);
 }
 function liberarLeitor() {
   $("#modal").hidden = true;
-  try { if (camLigada) scanner.resume(); } catch (_) {}
+  try { if (camLigada) scanner.resume(); } catch (_) { }
   processando = false;
 }
 
 $("#btn-manual").onclick = () => {
   const v = $("#manual").value.trim();
   if (!v || processando) return;
-  processando = true; try { scanner?.pause(true); } catch (_) {}
+  processando = true; try { scanner?.pause(true); } catch (_) { }
   $("#manual").value = ""; validar(v);
 };
 
@@ -388,5 +436,5 @@ async function confirmar(codigo) {
    PWA — registro do Service Worker (sw.js)
    ===================================================================== */
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => { }));
 }
