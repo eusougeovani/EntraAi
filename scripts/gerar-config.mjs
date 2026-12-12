@@ -8,5 +8,14 @@ if (!cfg) {
     console.error("Defina FIREBASE_CONFIG ou crie public/config.js a partir de config.example.js.");
     process.exit(1);
 }
-writeFileSync(destino, `export const firebaseConfig = ${JSON.stringify(JSON.parse(cfg), null, 2)};\n`);
+// Aceita JSON ou o objeto copiado do Console do Firebase (chaves sem aspas, aspas simples, "const firebaseConfig = {...};")
+function lerConfig(txt) {
+    const obj = txt.slice(txt.indexOf("{"), txt.lastIndexOf("}") + 1);
+    try { return JSON.parse(obj); }
+    catch { return Function(`"use strict"; return (${obj});`)(); }
+}
+let config;
+try { config = lerConfig(cfg); } catch (e) { console.error("FIREBASE_CONFIG inválido:", e.message); process.exit(1); }
+if (!config?.apiKey || !config?.projectId) { console.error("FIREBASE_CONFIG precisa ter ao menos apiKey e projectId."); process.exit(1); }
+writeFileSync(destino, `export const firebaseConfig = ${JSON.stringify(config, null, 2)};\n`);
 console.log("config.js gerado.");
