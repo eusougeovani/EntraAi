@@ -41,6 +41,23 @@ O **EntraAí** é um web app (PWA) simples e rápido para quem precisa controlar
 - 💾 **Backup:** exporte a lista em JSON ou CSV.
 - 📲 **Instalável:** funciona como app (PWA / APK) e abre a tela mesmo sem internet.
 
+## 📸 Telas
+
+<table align="center">
+  <tr>
+    <td align="center"><img src="docs/screenshots/cadastro.png" alt="Cadastro com convidado e campos extras" width="230"><br><sub><b>Cadastro</b><br>titular, convidados e campos extras</sub></td>
+    <td align="center"><img src="docs/screenshots/lista.png" alt="Lista de participantes" width="230"><br><sub><b>Lista em tempo real</b><br>busca, filtros e backup</sub></td>
+    <td align="center"><img src="docs/screenshots/portaria-confirmar.png" alt="Confirmação de presença na portaria" width="230"><br><sub><b>Portaria</b><br>confirmação com um toque</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/config.png" alt="Aba de configuração" width="230"><br><sub><b>Configuração</b><br>evento e campos a coletar</sub></td>
+    <td align="center"><img src="docs/screenshots/lista-escuro.png" alt="Lista no modo escuro" width="230"><br><sub><b>Modo escuro</b><br>automático ou manual</sub></td>
+    <td align="center"><img src="docs/screenshots/acesso-negado.png" alt="Acesso negado: QR Code já utilizado" width="230"><br><sub><b>QR Code já usado</b><br>acesso negado com nome e horário</sub></td>
+  </tr>
+</table>
+
+<p align="center"><sub>Capturas geradas com dados fictícios. Na tela da portaria, a imagem da câmera é ilustrativa.</sub></p>
+
 ## 📥 Baixar e usar (para operadores)
 
 ### Opção 1 — APK (Android)

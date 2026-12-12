@@ -103,7 +103,9 @@ function pararTudo() { unsubs.forEach((u) => u()); unsubs = []; pararCamera(); }
    ===================================================================== */
 function iniciarSincronizacao() {
   pararTudo();
-  const erro = (e) => toast("Erro de sincronização: " + e.code, true);
+  const erro = (e) => toast(e.code === "permission-denied"
+    ? "Sem permissão no Firestore: publique as regras novas (firestore.rules) e atualize o app."
+    : "Erro de sincronização: " + e.code, true);
   unsubs.push(onSnapshot(colP(), (snap) => {
     participantes = snap.docs.map((d) => d.data());
     renderLista(); renderContador();
@@ -119,7 +121,7 @@ function iniciarSincronizacao() {
     const d = s.exists() ? s.data() : {};
     camposCfg = { ativos: d.ativos || [], personalizados: d.personalizados || [] };
     rascunho = JSON.parse(JSON.stringify(camposCfg));
-    renderCfgCampos(); renderExtras();
+    renderCfgCampos(); renderExtras(); renderLista();   // a lista usa os nomes dos campos
   }, erro));
 }
 
@@ -572,8 +574,18 @@ async function confirmar(codigo) {
    PWA — registro do Service Worker (sw.js)
    ===================================================================== */
 if ("serviceWorker" in navigator) {
+  const jaTinhaControle = !!navigator.serviceWorker.controller;
+  let recarregou = false;
+  // Quando uma versão nova do app assume, recarrega uma vez para mostrar as novidades
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!jaTinhaControle || recarregou) return;
+    recarregou = true; location.reload();
+  });
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => { }));
 }
+
+const VERSAO = "1.1.0";   // atualize a cada Release
+$("#versao").textContent = VERSAO;
 
 /* =====================================================================
    TEMA — automático (segue o sistema), claro ou escuro
