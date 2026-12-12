@@ -7,7 +7,7 @@ import {
   getRedirectResult, onAuthStateChanged, signOut
 }
   from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, deleteDoc, getDocs, writeBatch, collection, onSnapshot, runTransaction }
+import { getFirestore, doc, getDoc, setDoc, deleteDoc, getDocs, writeBatch, deleteField, collection, onSnapshot, runTransaction }
   from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
 /* ====== CONFIGURAÇÃO ======
@@ -27,6 +27,11 @@ let papel = "dono";                                     // "dono" | "admin" | "p
 const colP = () => collection(db, "usuarios", espaco, "participantes");
 const refP = (codigo) => doc(db, "usuarios", espaco, "participantes", codigo);
 const refCfg = (nome) => doc(db, "usuarios", espaco, "config", nome);
+// Dados pessoais (CPF, WhatsApp...) ficam em "privado", legíveis só por dono e administradores
+const colPriv = () => collection(db, "usuarios", espaco, "privado");
+const refPriv = (codigo) => doc(db, "usuarios", espaco, "privado", codigo);
+let privados = {}, carregado = false, migracaoFalhou = false, migrando = false;
+const dadosDe = (p) => privados[p.codigo] || p.dados || {};
 
 /* ---------- Utilitários ---------- */
 const $ = (s) => document.querySelector(s);
@@ -91,12 +96,13 @@ onAuthStateChanged(auth, async (user) => {
   uid = user.uid; emailUsuario = (user.email || "").toLowerCase(); nomeUsuario = user.displayName || user.email || "";
   mostrarMsgLogin("");
   $("#tela-login").hidden = true; $("#app").hidden = false;
-  $("#email-logado").textContent = user.email;
+  $("#avatar-letra").textContent = (user.displayName || user.email || "?").trim()[0].toUpperCase();
   $("#cfg-conta").textContent = user.displayName ? `${user.displayName} · ${user.email}` : user.email;
   iniciarSessao();
 });
 
-$("#btn-sair").onclick = $("#cfg-sair").onclick = () => signOut(auth);
+$("#cfg-sair").onclick = () => signOut(auth);
+$("#avatar").onclick = () => $('[data-aba="config"]').click();   // avatar abre Config (conta, tema, sair)
 
 function pararTudo() { unsubs.forEach((u) => u()); unsubs = []; pararCamera(); }
 
@@ -117,11 +123,17 @@ function iniciarSincronizacao() {
   };
   unsubs.push(onSnapshot(colP(), (snap) => {
     participantes = snap.docs.map((d) => d.data());
+    carregado = true;
     renderLista(); renderContador();
+    if (papel !== "portaria") migrarDados();
+  }, erro));
+  if (papel !== "portaria") unsubs.push(onSnapshot(colPriv(), (snap) => {   // a portaria nunca recebe dados pessoais
+    privados = {}; snap.docs.forEach((d) => (privados[d.id] = d.data().dados || {}));
+    renderLista();
   }, erro));
   unsubs.push(onSnapshot(refCfg("evento"), (s) => {
     const d = s.exists() ? s.data() : {};
-    eventoNome = d.nome || ""; empresaNome = d.empresa || "";
+    eventoNome = d.nome || ""; empresaNome = d.empresa || ""; $("#empresa-sub").textContent = empresaNome;
     $("#evento").value = eventoNome;
     if (document.activeElement !== $("#cfg-evento")) $("#cfg-evento").value = eventoNome;
     if (document.activeElement !== $("#cfg-empresa")) $("#cfg-empresa").value = empresaNome;
@@ -190,8 +202,25 @@ $("#cfg-salvar").onclick = async () => {
 $("#evento").addEventListener("click", () => $('[data-aba="config"]').click());  // toque no título abre a Config
 
 function renderContador() {
-  const pres = participantes.filter((p) => p.presente).length;
-  $("#contador").textContent = `Presentes: ${pres} / Total: ${participantes.length}`;
+  const pres = participantes.filter((p) => p.presente).length, tot = participantes.length;
+  $("#contador").textContent = `Presentes: ${pres} / Total: ${tot}`;
+  const pct = tot ? Math.round((pres / tot) * 100) : 0;
+  $("#barra-pres").style.width = pct + "%"; $("#pct").textContent = tot ? pct + "%" : "";
+}
+
+// Cadastros antigos guardavam os dados pessoais no próprio documento (legível pela portaria): move para "privado"
+async function migrarDados() {
+  const antigos = participantes.filter((p) => p.dados && Object.keys(p.dados).length);
+  if (!antigos.length || migrando || migracaoFalhou) return;
+  migrando = true;
+  try {
+    for (let i = 0; i < antigos.length; i += 100) {
+      const lote = writeBatch(db);
+      antigos.slice(i, i + 100).forEach((p) => { lote.set(refPriv(p.codigo), { dados: p.dados }); lote.update(refP(p.codigo), { dados: deleteField() }); });
+      await lote.commit();
+    }
+  } catch (_) { migracaoFalhou = true; }
+  migrando = false;
 }
 
 /* =====================================================================
@@ -259,6 +288,7 @@ function entrar(alvo) {
   const chip = $("#chip-papel"); chip.hidden = papel === "dono"; chip.textContent = `Equipe · ${ROTULO_PAPEL[papel]}`;
   $("#cfg-espaco").textContent = papel === "dono" ? "Você está no seu próprio evento."
     : `Você está no evento de ${alvo.dono || "outra conta"}, como ${ROTULO_PAPEL[papel]}.`;
+  privados = {}; carregado = false; migracaoFalhou = false; $("#empresa-sub").textContent = "";
   participantes = []; eventoNome = ""; $("#evento").value = ""; renderLista(); renderContador();
   iniciarSincronizacao();
   $(papel === "portaria" ? '[data-aba="leitor"]' : '[data-aba="cadastro"]').click();   // abre a aba certa para o papel
@@ -455,10 +485,11 @@ $("#form-cadastro").addEventListener("submit", async (e) => {
         const codigo = gerarToken();
         const reg = {
           ordem: n, nome: p.nome, sobrenome: p.sobrenome, nomeCompleto: `${p.nome} ${p.sobrenome}`,
-          tipo: p.tipo, codigo, presente: false, horarioCheckin: null, dados: p.dados || {}
+          tipo: p.tipo, codigo, presente: false, horarioCheckin: null
         };
         tx.set(refP(codigo), reg); // ID do documento = código
-        saida.push(reg);
+        if (p.dados && Object.keys(p.dados).length) tx.set(refPriv(codigo), { dados: p.dados });   // dados pessoais, fora do cadastro público
+        saida.push({ ...reg, dados: p.dados || {} });
       }
       tx.set(cRef, { n });
       return saida;
@@ -493,7 +524,7 @@ async function compartilhar(lista) {
       return;
     }
     arquivos.forEach((f, i) => setTimeout(() => baixarBlob(f, f.name), i * 500));
-    const num = lista.length === 1 ? waNumero(lista[0].dados?.whatsapp) : "";
+    const num = lista.length === 1 ? waNumero(dadosDe(lista[0]).whatsapp) : "";
     const w = window.open(`https://wa.me/${num}?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
     toast(w ? "Imagem baixada: anexe no WhatsApp" : "Imagem baixada. Permita pop-ups para abrir o WhatsApp", !w);
   } catch (e) { toast("Erro ao gerar a credencial: " + e.message, true); }
@@ -535,29 +566,60 @@ $$("[data-filtro]").forEach((b) => (b.onclick = () => {
   renderLista();
 }));
 
-// Dados extras exibidos na lista (o CPF não aparece na tela; vai só nos backups)
-const resumo = (p) => Object.entries(p.dados || {}).filter(([k]) => k !== "cpf")
-  .map(([k, v]) => `${esc(rotuloCampo(k))}: ${esc(v)}`).join(" · ");
+// Dados extras exibidos na lista (o CPF não aparece aqui; só nos detalhes e nos backups)
+const resumo = (p) => Object.entries(dadosDe(p)).filter(([k]) => k !== "cpf")
+  .map(([k, v]) => `${esc(rotuloCampo(k))}: ${esc(fmtValor(k, v))}`).join(" · ");
+const fmtTel = (d) => {
+  d = String(d).replace(/\D/g, ""); if (d.length > 11 && d.startsWith("55")) d = d.slice(2);
+  return d.length === 11 ? `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}` : d.length === 10 ? `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}` : d;
+};
+const fmtValor = (id, v) => id === "cpf" ? mascaraCpf(String(v)) : id === "whatsapp" ? fmtTel(v) : v;
+const iniciais = (nome) => nome.split(/\s+/).filter(Boolean).map((x) => x[0]).slice(0, 2).join("").toUpperCase();
+const ILUSTRACAO = '<svg viewBox="0 0 96 96" fill="none" aria-hidden="true"><rect x="22" y="10" width="52" height="68" rx="10" fill="currentColor" opacity=".16"/><rect x="22" y="10" width="52" height="68" rx="10" stroke="currentColor" stroke-width="3"/><rect x="32" y="22" width="12" height="12" rx="2" fill="currentColor"/><rect x="52" y="22" width="12" height="12" rx="2" fill="currentColor"/><rect x="32" y="42" width="12" height="12" rx="2" fill="currentColor"/><rect x="52" y="46" width="8" height="8" rx="2" fill="currentColor"/><circle cx="68" cy="72" r="16" fill="currentColor"/><path d="M60 72l6 6 11-12" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 function renderLista() {
+  if (!carregado) { $("#lista").innerHTML = '<li class="sk"></li><li class="sk"></li><li class="sk"></li><li class="sk"></li>'; return; }
   const q = $("#busca").value.trim().toLowerCase().replace(/^#/, "");
   const itens = participantes
     .filter((p) => filtro === "todos" || (filtro === "presentes" ? p.presente : !p.presente))
-    .filter((p) => !q || p.nomeCompleto.toLowerCase().includes(q) || String(p.ordem).padStart(3, "0").includes(q) || String(p.ordem) === q || Object.values(p.dados || {}).some((v) => String(v).toLowerCase().includes(q)))
+    .filter((p) => !q || p.nomeCompleto.toLowerCase().includes(q) || String(p.ordem).padStart(3, "0").includes(q) || String(p.ordem) === q || Object.values(dadosDe(p)).some((v) => String(v).toLowerCase().includes(q)))
     .sort((a, b) => a.nomeCompleto.localeCompare(b.nomeCompleto, "pt-BR", { sensitivity: "base" }));
+  if (!itens.length) {
+    $("#lista").innerHTML = !participantes.length
+      ? `<li class="vazio">${ILUSTRACAO}<h3>Nenhum participante ainda</h3><p>Cadastre o primeiro para gerar a credencial com QR Code.</p>${papel !== "portaria" ? '<button type="button" class="btn azul" data-ir="cadastro">Cadastrar participante</button>' : ""}</li>`
+      : `<li class="vazio"><h3>Nada encontrado</h3><p>Tente outro nome, número ou filtro.</p></li>`;
+    return;
+  }
   $("#lista").innerHTML = itens.map((p) => `
-    <li class="item ${p.presente ? "presente" : "ausente"}">
-      <div><b class="nome">${esc(p.nomeCompleto)}</b>
+    <li class="item ${p.presente ? "presente" : "ausente"}" data-cod="${esc(p.codigo)}">
+      <span class="avatar-item">${p.presente ? "✓" : esc(iniciais(p.nomeCompleto))}</span>
+      <div class="item-txt"><b class="nome">${esc(p.nomeCompleto)}</b>
         <small>${fmtOrdem(p.ordem)} · ${esc(p.tipo)}${p.presente ? " · ✔ Presente às " + fmtHora(p.horarioCheckin) : ""}</small>${resumo(p) ? `<small>${resumo(p)}</small>` : ""}</div>
-      <div class="acoes"><button data-dl="${esc(p.codigo)}">PNG</button><button class="zap" data-zap="${esc(p.codigo)}">WhatsApp</button><button class="excluir" data-del="${esc(p.codigo)}">Excluir</button></div>
-    </li>`).join("") || "<p class='dica'>Nenhum participante encontrado.</p>";
+      <span class="seta" aria-hidden="true">›</span>
+    </li>`).join("");
+}
+
+// Folha de detalhes: dados completos (só para dono/administrador) e ações da pessoa
+function abrirDetalhes(p) {
+  const linhas = Object.entries(dadosDe(p)).map(([k, v]) => `<div><dt>${esc(rotuloCampo(k))}</dt><dd>${esc(fmtValor(k, v))}</dd></div>`).join("");
+  const botoes = [
+    ["Baixar credencial (PNG)", "azul", () => { fecharModal(); baixarCredencial(p); }],
+    ["Enviar no WhatsApp", "verde", () => { fecharModal(); compartilhar([p]); }]
+  ];
+  if (papel !== "portaria") botoes.push(["Excluir cadastro", "perigo-suave", () => pedirExclusao(p)]);
+  botoes.push(["Fechar", "cinza", fecharModal]);
+  abrirModal("detalhes", `<span class="avatar-item grande ${p.presente ? "ok" : ""}">${p.presente ? "✓" : esc(iniciais(p.nomeCompleto))}</span>
+    <h2>${esc(p.nomeCompleto)}</h2><p class="dica">${fmtOrdem(p.ordem)} · ${esc(p.tipo)}</p>
+    <p class="status ${p.presente ? "ok" : ""}">${p.presente ? "✔ Presente às " + fmtHora(p.horarioCheckin) : "Ainda não entrou"}</p>
+    ${linhas ? `<dl class="det">${linhas}</dl>` : ""}`, botoes);
 }
 
 $("#lista").onclick = (e) => {
-  const { dl, del, zap } = e.target.dataset;
-  const p = participantes.find((x) => x.codigo === (dl || del || zap));
-  if (!p) return;
-  if (dl) baixarCredencial(p); else if (zap) compartilhar([p]); else pedirExclusao(p);
+  const ir = e.target.closest("[data-ir]");
+  if (ir) return $(`[data-aba="${ir.dataset.ir}"]`).click();
+  const li = e.target.closest(".item");
+  const p = li && participantes.find((x) => x.codigo === li.dataset.cod);
+  if (p) abrirDetalhes(p);
 };
 
 /* ---------- Exclusão de cadastros ---------- */
@@ -569,7 +631,7 @@ function pedirExclusao(p) {
     <p><b>${fmtOrdem(p.ordem)} · ${esc(p.nomeCompleto)}</b></p>
     <p>O QR Code desta pessoa deixará de funcionar. Esta ação não pode ser desfeita.</p>`, [
     ["Sim, excluir", "vermelho", async () => {
-      try { await deleteDoc(refP(p.codigo)); toast("Cadastro excluído"); }
+      try { const lote = writeBatch(db); lote.delete(refP(p.codigo)); lote.delete(refPriv(p.codigo)); await lote.commit(); toast("Cadastro excluído"); }
       catch (e) { toast("Erro ao excluir: " + (e.code || e.message), true); }
       fecharModal();
     }],
@@ -594,6 +656,12 @@ function pedirExclusaoTotal() {
           docs.slice(i, i + 400).forEach((d) => lote.delete(d.ref));
           await lote.commit();
         }
+        const priv = (await getDocs(colPriv())).docs;
+        for (let i = 0; i < priv.length; i += 400) {
+          const lote = writeBatch(db);
+          priv.slice(i, i + 400).forEach((d) => lote.delete(d.ref));
+          await lote.commit();
+        }
         await setDoc(refCfg("contador"), { n: 0 });
         toast("Todos os cadastros foram excluídos");
       } catch (e) { toast("Erro ao excluir: " + (e.code || e.message), true); }
@@ -606,14 +674,14 @@ $("#btn-excluir-todos").onclick = pedirExclusaoTotal;
 
 // Backups
 $("#btn-json").onclick = () => baixarBlob(
-  new Blob([JSON.stringify(participantes, null, 2)], { type: "application/json" }), "participantes.json");
+  new Blob([JSON.stringify(participantes.map((p) => ({ ...p, dados: dadosDe(p) })), null, 2)], { type: "application/json" }), "participantes.json");
 $("#btn-csv").onclick = () => {
   const base = ["ordem", "nomeCompleto", "tipo", "codigo", "presente", "horarioCheckin"];
-  const ids = [...new Set(participantes.flatMap((p) => Object.keys(p.dados || {})))];
+  const ids = [...new Set(participantes.flatMap((p) => Object.keys(dadosDe(p))))];
   const cab = [...base, ...ids.map(rotuloCampo)];
   const cel = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
   const linhas = [...participantes].sort((a, b) => a.ordem - b.ordem)
-    .map((p) => [...base.map((k) => cel(p[k])), ...ids.map((id) => cel(p.dados?.[id]))].join(";"));
+    .map((p) => [...base.map((k) => cel(p[k])), ...ids.map((id) => cel(dadosDe(p)[id]))].join(";"));
   baixarBlob(new Blob(["\ufeff" + cab.map(cel).join(";") + "\n" + linhas.join("\n")], { type: "text/csv;charset=utf-8" }), "participantes.csv");
 };
 
@@ -675,7 +743,8 @@ function abrirModal(classe, html, botoes) {
     b.className = "btn " + cls; b.textContent = txt; b.onclick = fn; caixa.appendChild(b);
   });
   $("#modal").hidden = false;
-  if (navigator.vibrate && navigator.userActivation?.hasBeenActive) navigator.vibrate(classe === "negado" ? [200, 100, 200] : 80);
+  const vibra = { negado: [200, 100, 200], leitura: [80], sucesso: [60] }[classe];
+  if (vibra && navigator.vibrate && navigator.userActivation?.hasBeenActive) navigator.vibrate(vibra);
 }
 
 const negado = (titulo, corpo) =>
@@ -685,7 +754,7 @@ async function validar(entrada) {
   const p = await buscar(entrada);
   if (!p) return negado("QR Code inválido ou não encontrado", "Confira o código ou use a validação manual.");
   if (p.presente) return negado("ACESSO NEGADO", `Este QR Code já foi utilizado por <b>${esc(p.nomeCompleto)}</b> às <b>${fmtHora(p.horarioCheckin)}</b>.`);
-  abrirModal("", `<div class="ordem">${fmtOrdem(p.ordem)}</div><div class="pessoa">${esc(p.nomeCompleto)}</div>
+  abrirModal("leitura", `<div class="ordem">${fmtOrdem(p.ordem)}</div><div class="pessoa">${esc(p.nomeCompleto)}</div>
       <p>Deseja marcar presença para este participante?</p>`, [
     ["Sim, marcar presença", "verde", () => confirmar(p.codigo)],
     ["Não / Cancelar", "cinza", liberarLeitor]
@@ -701,12 +770,12 @@ async function confirmar(codigo) {
       if (!s.exists()) return { invalido: true };
       if (s.data().presente) return { ja: s.data() };
       tx.update(ref, { presente: true, horarioCheckin: new Date().toISOString() });
-      return { ok: true };
+      return { ok: true, p: s.data() };
     });
     if (r.invalido) return negado("QR Code inválido ou não encontrado", "");
     if (r.ja) return negado("ACESSO NEGADO", `Este QR Code já foi utilizado por <b>${esc(r.ja.nomeCompleto)}</b> às <b>${fmtHora(r.ja.horarioCheckin)}</b>.`);
-    toast("✔ Presença confirmada!");
-    liberarLeitor();
+    abrirModal("sucesso", `<div class="check-grande">✓</div><h2>Presença confirmada</h2><p class="pessoa">${esc(r.p.nomeCompleto)}</p>`, []);
+    setTimeout(liberarLeitor, 1300);   // fecha sozinho e libera o próximo
   } catch (err) { toast("Erro ao confirmar: " + (err.code || err.message), true); }
 }
 
@@ -744,3 +813,10 @@ $$("[data-tema-op]").forEach((b) => (b.onclick = () => {
 }));
 mqEscuro.addEventListener?.("change", aplicarTema);
 aplicarTema();
+
+/* Cabeçalho compacto ao rolar (com histerese para não "tremer") */
+let compacto = false;
+addEventListener("scroll", () => {
+  if (!compacto && scrollY > 70) compacto = true; else if (compacto && scrollY < 5) compacto = false;
+  $(".topo").classList.toggle("compacto", compacto);
+}, { passive: true });

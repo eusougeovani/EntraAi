@@ -4,7 +4,7 @@
    - NÃO guarda dados: Firestore e login do Google sempre vão direto à rede.
    - Ao publicar uma nova versão dos arquivos, troque o número em CACHE.
    ===================================================================== */
-const CACHE = "entraai-v8";
+const CACHE = "entraai-v12";
 
 // Arquivos locais pré-carregados na instalação
 const CASCA = [
@@ -48,7 +48,18 @@ self.addEventListener("fetch", (e) => {
     return;
   }
 
-  // Demais arquivos: responde do cache e atualiza em segundo plano
+  // Arquivos do próprio app: rede primeiro (versão nova assim que publicada); cache só se estiver offline
+  if (mesmaOrigem) {
+    e.respondWith(
+      fetch(req).then((resp) => {
+        if (resp && resp.ok) { const copia = resp.clone(); caches.open(CACHE).then((c) => c.put(req, copia)); }
+        return resp;
+      }).catch(() => caches.match(req))
+    );
+    return;
+  }
+
+  // Bibliotecas de CDN: responde do cache e atualiza em segundo plano
   e.respondWith(
     caches.open(CACHE).then(async (cache) => {
       const guardado = await cache.match(req);

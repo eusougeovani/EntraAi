@@ -20,6 +20,11 @@ service cloud.firestore {
         allow write: if ehAdmin(dono) && doc != 'equipe';
       }
 
+      // Dados pessoais (CPF, WhatsApp, e-mail...): só dono e administradores. A portaria NÃO lê.
+      match /privado/{codigo} {
+        allow read, create, update, delete: if ehAdmin(dono);
+      }
+
       // Participantes: administradores cadastram, editam e excluem;
       // a portaria só lê e confirma presença (altera apenas presente e horarioCheckin).
       match /participantes/{codigo} {

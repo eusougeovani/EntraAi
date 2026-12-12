@@ -806,3 +806,463 @@ body[data-papel="portaria"] [data-aba="cadastro"],
 body[data-papel="portaria"] .item .excluir {
   display: none
 }
+
+/* =====================================================================
+   v2 — novo cabeçalho, marca EntraAí, lista com avatares, folhas e movimento
+   ===================================================================== */
+/* ---- Marca ---- */
+.marca-nome b,
+.marca-grande b {
+  color: #6ee7b7;
+  font-weight: 800
+}
+
+/* ---- Cabeçalho ---- */
+.topo {
+  padding: calc(10px + env(safe-area-inset-top)) 16px 14px
+}
+
+.marca {
+  display: flex;
+  align-items: center;
+  gap: 10px
+}
+
+.marca-logo {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .25)
+}
+
+.marca-nome {
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -.4px
+}
+
+.marca .chip-papel {
+  margin-left: 2px;
+  font-size: .72rem;
+  padding: 5px 10px
+}
+
+.avatar {
+  margin-left: auto;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, .55);
+  background: rgba(255, 255, 255, .18);
+  color: #fff;
+  font: inherit;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer
+}
+
+.titulo-evento {
+  margin-top: 12px
+}
+
+.topo .evento {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  margin: 0;
+  font-size: 1.55rem;
+  font-weight: 800;
+  letter-spacing: -.3px;
+  text-overflow: ellipsis;
+  cursor: pointer
+}
+
+.topo .evento:focus {
+  background: none;
+  box-shadow: none
+}
+
+.titulo-evento small {
+  display: block;
+  opacity: .85;
+  font-size: .9rem;
+  margin-top: 2px
+}
+
+.titulo-evento small:empty {
+  display: none
+}
+
+.progresso {
+  margin-top: 10px
+}
+
+.progresso-txt {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: .85rem
+}
+
+#contador {
+  background: none;
+  padding: 0;
+  border-radius: 0
+}
+
+.barra {
+  height: 8px;
+  background: rgba(255, 255, 255, .22);
+  border-radius: 999px;
+  margin-top: 6px;
+  overflow: hidden
+}
+
+#barra-pres {
+  height: 100%;
+  width: 0;
+  background: #6ee7b7;
+  border-radius: 999px;
+  transition: width .4s
+}
+
+.topo.compacto .titulo-evento small,
+.topo.compacto .progresso {
+  display: none
+}
+
+.topo.compacto .titulo-evento {
+  margin-top: 6px
+}
+
+.topo.compacto .evento {
+  font-size: 1.15rem
+}
+
+/* ---- Entrada (login) ---- */
+#tela-login .login-conteudo {
+  max-width: 360px;
+  width: 100%;
+  text-align: center;
+  color: #fff
+}
+
+#tela-login .logo-login {
+  width: 120px;
+  height: 120px;
+  border-radius: 28px;
+  margin: 0 auto 14px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .35)
+}
+
+.marca-grande {
+  font-size: 2.6rem;
+  letter-spacing: -1px;
+  margin: 0
+}
+
+.slogan {
+  font-size: 1.1rem;
+  opacity: .9;
+  margin: 4px 0 16px
+}
+
+.login-chips {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: 28px
+}
+
+.login-chips span {
+  background: rgba(255, 255, 255, .14);
+  padding: 7px 12px;
+  border-radius: 999px;
+  font-size: .8rem;
+  font-weight: 600
+}
+
+.btn-google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  padding: 16px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  color: #1f2937;
+  font: inherit;
+  font-weight: 700;
+  font-size: 1.05rem;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .3)
+}
+
+.btn-google:active {
+  transform: scale(.98)
+}
+
+#tela-login .erro-txt {
+  background: rgba(0, 0, 0, .28);
+  color: #ffd9d4 !important;
+  padding: 10px 14px;
+  border-radius: 14px
+}
+
+#tela-login .erro-txt:empty {
+  display: none
+}
+
+.mini {
+  font-size: .8rem;
+  opacity: .75;
+  margin-top: 16px
+}
+
+/* ---- Lista com avatares ---- */
+.item,
+.item.presente {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 20px;
+  box-shadow: var(--sombra);
+  margin: 8px 0;
+  cursor: pointer;
+  transition: transform .08s
+}
+
+.item:active {
+  transform: scale(.985)
+}
+
+.avatar-item {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--tonal);
+  color: var(--acento);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: .95rem
+}
+
+.item.presente .avatar-item,
+.avatar-item.ok {
+  background: var(--ok-fundo);
+  color: var(--ok-txt)
+}
+
+.avatar-item.grande {
+  width: 64px;
+  height: 64px;
+  font-size: 1.4rem;
+  margin: 0 auto 8px
+}
+
+.item-txt {
+  flex: 1;
+  min-width: 0
+}
+
+.item-txt small {
+  display: block;
+  color: var(--txt-2);
+  margin-top: 2px;
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis
+}
+
+.seta {
+  color: var(--txt-2);
+  font-size: 1.5rem;
+  opacity: .55
+}
+
+.sk {
+  height: 68px;
+  border-radius: 20px;
+  margin: 8px 0;
+  list-style: none;
+  background: linear-gradient(90deg, var(--tonal-suave) 25%, var(--card) 50%, var(--tonal-suave) 75%);
+  background-size: 200% 100%;
+  animation: brilho 1.2s infinite
+}
+
+.vazio {
+  list-style: none;
+  text-align: center;
+  padding: 36px 16px;
+  color: var(--txt-2)
+}
+
+.vazio svg {
+  width: 96px;
+  height: 96px;
+  color: var(--acento)
+}
+
+.vazio h3 {
+  color: var(--txt);
+  margin: 12px 0 4px
+}
+
+.vazio .btn {
+  margin-top: 10px
+}
+
+.filtros button {
+  min-height: 44px
+}
+
+body[data-papel="portaria"] #btn-json,
+body[data-papel="portaria"] #btn-csv {
+  display: none
+}
+
+/* ---- Folhas (bottom sheets) ---- */
+#modal-caixa .btn {
+  margin: 6px 0
+}
+
+#modal-caixa .btn.perigo-suave {
+  background: var(--perigo-fundo);
+  color: var(--perigo-txt)
+}
+
+#modal-caixa.detalhes {
+  max-height: 88vh;
+  overflow: auto
+}
+
+.det {
+  margin: 12px 0 6px;
+  text-align: left;
+  background: var(--tonal-suave);
+  border-radius: 18px;
+  padding: 6px 14px
+}
+
+.det div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--linha)
+}
+
+.det div:last-child {
+  border: 0
+}
+
+.det dt {
+  color: var(--txt-2)
+}
+
+.det dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+  word-break: break-word
+}
+
+.status {
+  font-weight: 700;
+  color: var(--txt-2);
+  margin: 4px 0
+}
+
+.status.ok {
+  color: var(--ok-txt)
+}
+
+#modal-caixa.sucesso {
+  background: var(--ok-fundo)
+}
+
+.check-grande {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: var(--ok-barra);
+  color: #fff;
+  font-size: 2.6rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 10px;
+  animation: pop .35s ease-out
+}
+
+/* ---- Movimento (respeita "reduzir animações") ---- */
+@keyframes subir {
+  from {
+    transform: translateY(40px);
+    opacity: 0
+  }
+
+  to {
+    transform: none;
+    opacity: 1
+  }
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(6px)
+  }
+
+  to {
+    opacity: 1;
+    transform: none
+  }
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(.5)
+  }
+
+  70% {
+    transform: scale(1.1)
+  }
+
+  100% {
+    transform: scale(1)
+  }
+}
+
+@keyframes brilho {
+  to {
+    background-position: -200% 0
+  }
+}
+
+#modal-caixa {
+  animation: subir .22s ease-out
+}
+
+.aba:not([hidden]) {
+  animation: aparecer .2s ease-out
+}
+
+@media (prefers-reduced-motion:reduce) {
+  * {
+    animation: none !important;
+    transition: none !important
+  }
+}

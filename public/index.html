@@ -22,25 +22,45 @@
 
   <!-- ============ TELA DE BLOQUEIO / LOGIN ============ -->
   <section id="tela-login">
-    <div class="caixa-login">
+    <div class="login-conteudo">
       <img src="logo-512.png" alt="EntraAí" class="logo-login">
-      <p>Credenciamento e controle de presença.<br>Entre com a sua conta Google. Seus eventos e cadastros são privados:
-        só você os vê.</p>
-      <button id="btn-login" class="btn azul grande">Entrar com Google</button>
+      <h1 class="marca-grande">Entra<b>Aí</b></h1>
+      <p class="slogan">Credenciamento sem fila.</p>
+      <div class="login-chips"><span>QR Code único</span><span>Tempo real</span><span>Equipe</span></div>
+      <button id="btn-login" class="btn-google"><svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true">
+          <path fill="#EA4335"
+            d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z" />
+          <path fill="#4285F4"
+            d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z" />
+          <path fill="#FBBC05"
+            d="M10.5 28.7c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z" />
+          <path fill="#34A853"
+            d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z" />
+        </svg><span>Entrar com Google</span></button>
       <p id="msg-login" class="erro-txt"></p>
+      <p class="mini">Cada conta tem os próprios eventos, em espaço privado.</p>
     </div>
   </section>
 
   <!-- ============ PAINEL PRINCIPAL ============ -->
   <div id="app" hidden>
     <header class="topo">
-      <input id="evento" class="evento" placeholder="Toque para definir o evento"
-        aria-label="Nome do evento (toque para editar na aba Config)" readonly>
-      <div class="linha-topo">
-        <span class="chips"><strong id="contador">Presentes: 0 / Total: 0</strong><span id="chip-papel"
-            class="chip-papel" hidden></span></span>
-        <span class="usuario"><span id="email-logado"></span> <button id="btn-sair"
-            class="btn mini">Sair</button></span>
+      <div class="marca">
+        <img src="icon-192.png" class="marca-logo" alt="">
+        <span class="marca-nome">Entra<b>Aí</b></span>
+        <span id="chip-papel" class="chip-papel" hidden></span>
+        <button id="avatar" class="avatar" aria-label="Conta e configurações"><span id="avatar-letra">?</span></button>
+      </div>
+      <div class="titulo-evento">
+        <input id="evento" class="evento" placeholder="Toque para definir o evento"
+          aria-label="Nome do evento (toque para editar na aba Config)" readonly>
+        <small id="empresa-sub"></small>
+      </div>
+      <div class="progresso">
+        <div class="progresso-txt"><strong id="contador">Presentes: 0 / Total: 0</strong><span id="pct"></span></div>
+        <div class="barra">
+          <div id="barra-pres"></div>
+        </div>
       </div>
     </header>
 
