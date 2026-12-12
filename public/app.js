@@ -55,7 +55,9 @@ function baixarBlob(blob, nome) {
 
 /* ---------- Estado ---------- */
 let participantes = [];
-let eventoNome = "";
+let eventoNome = "", empresaNome = "";
+let camposCfg = { ativos: [], personalizados: [] };   // configuração salva
+let rascunho = { ativos: [], personalizados: [] };   // edição na aba Config (antes de salvar)
 let filtro = "todos";
 let unsubs = [];
 
@@ -88,10 +90,11 @@ onAuthStateChanged(auth, async (user) => {
   mostrarMsgLogin("");
   $("#tela-login").hidden = true; $("#app").hidden = false;
   $("#email-logado").textContent = user.email;
+  $("#cfg-conta").textContent = user.displayName ? `${user.displayName} · ${user.email}` : user.email;
   iniciarSincronizacao();
 });
 
-$("#btn-sair").onclick = () => signOut(auth);
+$("#btn-sair").onclick = $("#cfg-sair").onclick = () => signOut(auth);
 
 function pararTudo() { unsubs.forEach((u) => u()); unsubs = []; pararCamera(); }
 
@@ -106,16 +109,69 @@ function iniciarSincronizacao() {
     renderLista(); renderContador();
   }, erro));
   unsubs.push(onSnapshot(refCfg("evento"), (s) => {
-    eventoNome = s.exists() ? s.data().nome || "" : "";
-    if (document.activeElement !== $("#evento")) $("#evento").value = eventoNome;
+    const d = s.exists() ? s.data() : {};
+    eventoNome = d.nome || ""; empresaNome = d.empresa || "";
+    $("#evento").value = eventoNome;
+    if (document.activeElement !== $("#cfg-evento")) $("#cfg-evento").value = eventoNome;
+    if (document.activeElement !== $("#cfg-empresa")) $("#cfg-empresa").value = empresaNome;
+  }, erro));
+  unsubs.push(onSnapshot(refCfg("campos"), (s) => {
+    const d = s.exists() ? s.data() : {};
+    camposCfg = { ativos: d.ativos || [], personalizados: d.personalizados || [] };
+    rascunho = JSON.parse(JSON.stringify(camposCfg));
+    renderCfgCampos(); renderExtras();
   }, erro));
 }
 
-$("#evento").addEventListener("change", async (e) => {
-  eventoNome = e.target.value.trim();
-  try { await setDoc(refCfg("evento"), { nome: eventoNome }, { merge: true }); toast("Nome do evento salvo"); }
-  catch (err) { toast("Não foi possível salvar: " + err.code, true); }
+/* =====================================================================
+   ABA CONFIG — evento, empresa e campos a coletar
+   ===================================================================== */
+const CAMPOS_PADRAO = [
+  { id: "whatsapp", label: "WhatsApp", tipo: "tel" },
+  { id: "email", label: "E-mail", tipo: "email" },
+  { id: "cpf", label: "CPF", tipo: "text" },
+  { id: "cargo", label: "Cargo / função", tipo: "text" },
+  { id: "setor", label: "Empresa / setor", tipo: "text" },
+  { id: "obs", label: "Observações", tipo: "text" }
+];
+const camposAtivos = () => [
+  ...CAMPOS_PADRAO.filter((c) => camposCfg.ativos.includes(c.id)),
+  ...camposCfg.personalizados.map((c) => ({ id: c.id, label: c.label, tipo: "text" }))
+];
+const rotuloCampo = (id) => CAMPOS_PADRAO.find((c) => c.id === id)?.label
+  || camposCfg.personalizados.find((c) => c.id === id)?.label || id;
+
+function renderCfgCampos() {
+  $("#cfg-campos").innerHTML =
+    CAMPOS_PADRAO.map((c) => `<label class="sw"><span>${c.label}</span>
+      <input type="checkbox" data-cp="${c.id}" ${rascunho.ativos.includes(c.id) ? "checked" : ""}></label>`).join("") +
+    rascunho.personalizados.map((c) => `<div class="sw"><span>${esc(c.label)}</span>
+      <button type="button" class="rm-campo" data-rm="${c.id}" aria-label="Remover">✕</button></div>`).join("");
+}
+$("#cfg-campos").addEventListener("change", (e) => {
+  const id = e.target.dataset.cp; if (!id) return;
+  rascunho.ativos = e.target.checked ? [...new Set([...rascunho.ativos, id])] : rascunho.ativos.filter((x) => x !== id);
 });
+$("#cfg-campos").addEventListener("click", (e) => {
+  const id = e.target.dataset.rm; if (!id) return;
+  rascunho.personalizados = rascunho.personalizados.filter((c) => c.id !== id); renderCfgCampos();
+});
+$("#cfg-add").onclick = () => {
+  const label = $("#cfg-novo").value.trim().slice(0, 30);
+  if (!label) return;
+  if (rascunho.personalizados.length >= 5) return toast("Máximo de 5 campos personalizados", true);
+  rascunho.personalizados.push({ id: "x" + Date.now().toString(36), label });
+  $("#cfg-novo").value = ""; renderCfgCampos();
+};
+$("#cfg-salvar").onclick = async () => {
+  const nome = $("#cfg-evento").value.trim(), empresa = $("#cfg-empresa").value.trim();
+  try {
+    await setDoc(refCfg("evento"), { nome, empresa }, { merge: true });
+    await setDoc(refCfg("campos"), { ativos: rascunho.ativos, personalizados: rascunho.personalizados });
+    toast("Configurações salvas");
+  } catch (err) { toast("Não foi possível salvar: " + (err.code || err.message), true); }
+};
+$("#evento").addEventListener("click", () => $('[data-aba="config"]').click());  // toque no título abre a Config
 
 function renderContador() {
   const pres = participantes.filter((p) => p.presente).length;
@@ -137,9 +193,10 @@ $$(".abas button").forEach((b) => (b.onclick = () => {
 $("#btn-add-conv").onclick = () => {
   const d = document.createElement("div");
   d.className = "conv";
-  d.innerHTML = `<input placeholder="Nome"><input placeholder="Sobrenome"><button type="button" aria-label="Remover">✕</button>`;
+  d.innerHTML = `<input placeholder="Nome"><input placeholder="Sobrenome"><button type="button" aria-label="Remover">✕</button><div class="conv-extra"></div>`;
   d.querySelector("button").onclick = () => d.remove();
   $("#convidados").appendChild(d);
+  preencherExtras(d.querySelector(".conv-extra"));
 };
 
 // Gera o QR (canvas) em alta resolução com qrcodejs
@@ -192,17 +249,58 @@ async function baixarCredencial(p) {
   c.toBlob((b) => baixarBlob(b, nome), "image/png");
 }
 
+// ---- Campos extras do cadastro (conforme a aba Config) ----
+function cpfValido(c) {
+  c = c.replace(/\D/g, "");
+  if (c.length !== 11 || /^(\d)\1+$/.test(c)) return false;
+  for (let t = 9; t < 11; t++) {
+    let soma = 0; for (let i = 0; i < t; i++) soma += Number(c[i]) * (t + 1 - i);
+    if (((soma * 10) % 11) % 10 !== Number(c[t])) return false;
+  }
+  return true;
+}
+const mascaraCpf = (v) => v.replace(/\D/g, "").slice(0, 11)
+  .replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})(\d{1,2})$/, "$1-$2");
+$("#aba-cadastro").addEventListener("input", (e) => { if (e.target.dataset.campo === "cpf") e.target.value = mascaraCpf(e.target.value); });
+
+function htmlExtras() {
+  return camposAtivos().map((c) => `<input data-campo="${c.id}" type="${c.tipo}" placeholder="${esc(c.label)}"
+    ${c.id === "cpf" ? 'inputmode="numeric"' : ""} autocomplete="off">`).join("");
+}
+function preencherExtras(el) {                       // recria os campos mantendo o que já foi digitado
+  const antigos = {}; el.querySelectorAll("[data-campo]").forEach((i) => (antigos[i.dataset.campo] = i.value));
+  el.innerHTML = htmlExtras();
+  el.querySelectorAll("[data-campo]").forEach((i) => (i.value = antigos[i.dataset.campo] || ""));
+}
+const renderExtras = () => { preencherExtras($("#extra-titular")); $$("#convidados .conv-extra").forEach(preencherExtras); };
+
+function lerExtras(el) {                             // valida e devolve { campo: valor }
+  const dados = {};
+  for (const i of el.querySelectorAll("[data-campo]")) {
+    let v = i.value.trim(); if (!v) continue;
+    const id = i.dataset.campo;
+    if (id === "cpf") { if (!cpfValido(v)) throw new Error("CPF inválido: " + v); v = v.replace(/\D/g, ""); }
+    if (id === "whatsapp") { v = v.replace(/\D/g, ""); if (v.length < 10 || v.length > 13) throw new Error("WhatsApp inválido: informe DDD + número"); }
+    if (id === "email" && !/^\S+@\S+\.\S+$/.test(v)) throw new Error("E-mail inválido");
+    dados[id] = v;
+  }
+  return dados;
+}
+
 $("#form-cadastro").addEventListener("submit", async (e) => {
   e.preventDefault();
   const tn = $("#titular-nome").value.trim(), ts = $("#titular-sobrenome").value.trim();
   if (!tn || !ts) return toast("Informe nome e sobrenome do titular", true);
-  const pessoas = [{ nome: tn, sobrenome: ts, tipo: "Titular" }];
-  for (const row of $$("#convidados .conv")) {
-    const [n, s] = [...row.querySelectorAll("input")].map((i) => i.value.trim());
-    if (!n && !s) continue;
-    if (!n || !s) return toast("Preencha nome e sobrenome de todos os convidados", true);
-    pessoas.push({ nome: n, sobrenome: s, tipo: `Convidado de ${tn} ${ts}` });
-  }
+  let pessoas;
+  try {
+    pessoas = [{ nome: tn, sobrenome: ts, tipo: "Titular", dados: lerExtras($("#extra-titular")) }];
+    for (const row of $$("#convidados .conv")) {
+      const [n, s] = [...row.querySelectorAll("input:not([data-campo])")].map((i) => i.value.trim());
+      if (!n && !s) continue;
+      if (!n || !s) return toast("Preencha nome e sobrenome de todos os convidados", true);
+      pessoas.push({ nome: n, sobrenome: s, tipo: `Convidado de ${tn} ${ts}`, dados: lerExtras(row.querySelector(".conv-extra")) });
+    }
+  } catch (err) { return toast(err.message, true); }
   const btn = e.submitter; btn.disabled = true;
   try {
     // Transação: reserva números sequenciais sem risco de duplicar entre dispositivos
@@ -216,7 +314,7 @@ $("#form-cadastro").addEventListener("submit", async (e) => {
         const codigo = gerarToken();
         const reg = {
           ordem: n, nome: p.nome, sobrenome: p.sobrenome, nomeCompleto: `${p.nome} ${p.sobrenome}`,
-          tipo: p.tipo, codigo, presente: false, horarioCheckin: null
+          tipo: p.tipo, codigo, presente: false, horarioCheckin: null, dados: p.dados || {}
         };
         tx.set(refP(codigo), reg); // ID do documento = código
         saida.push(reg);
@@ -260,16 +358,20 @@ $$("[data-filtro]").forEach((b) => (b.onclick = () => {
   renderLista();
 }));
 
+// Dados extras exibidos na lista (o CPF não aparece na tela; vai só nos backups)
+const resumo = (p) => Object.entries(p.dados || {}).filter(([k]) => k !== "cpf")
+  .map(([k, v]) => `${esc(rotuloCampo(k))}: ${esc(v)}`).join(" · ");
+
 function renderLista() {
   const q = $("#busca").value.trim().toLowerCase().replace(/^#/, "");
   const itens = participantes
     .filter((p) => filtro === "todos" || (filtro === "presentes" ? p.presente : !p.presente))
-    .filter((p) => !q || p.nomeCompleto.toLowerCase().includes(q) || String(p.ordem).padStart(3, "0").includes(q) || String(p.ordem) === q)
+    .filter((p) => !q || p.nomeCompleto.toLowerCase().includes(q) || String(p.ordem).padStart(3, "0").includes(q) || String(p.ordem) === q || Object.values(p.dados || {}).some((v) => String(v).toLowerCase().includes(q)))
     .sort((a, b) => a.nomeCompleto.localeCompare(b.nomeCompleto, "pt-BR", { sensitivity: "base" }));
   $("#lista").innerHTML = itens.map((p) => `
     <li class="item ${p.presente ? "presente" : "ausente"}">
       <div><b class="nome">${esc(p.nomeCompleto)}</b>
-        <small>${fmtOrdem(p.ordem)} · ${esc(p.tipo)}${p.presente ? " · ✔ Presente às " + fmtHora(p.horarioCheckin) : ""}</small></div>
+        <small>${fmtOrdem(p.ordem)} · ${esc(p.tipo)}${p.presente ? " · ✔ Presente às " + fmtHora(p.horarioCheckin) : ""}</small>${resumo(p) ? `<small>${resumo(p)}</small>` : ""}</div>
       <div class="acoes"><button data-dl="${esc(p.codigo)}">PNG</button><button class="excluir" data-del="${esc(p.codigo)}">Excluir</button></div>
     </li>`).join("") || "<p class='dica'>Nenhum participante encontrado.</p>";
 }
@@ -328,10 +430,13 @@ $("#btn-excluir-todos").onclick = pedirExclusaoTotal;
 $("#btn-json").onclick = () => baixarBlob(
   new Blob([JSON.stringify(participantes, null, 2)], { type: "application/json" }), "participantes.json");
 $("#btn-csv").onclick = () => {
-  const cab = ["ordem", "nomeCompleto", "tipo", "codigo", "presente", "horarioCheckin"];
+  const base = ["ordem", "nomeCompleto", "tipo", "codigo", "presente", "horarioCheckin"];
+  const ids = [...new Set(participantes.flatMap((p) => Object.keys(p.dados || {})))];
+  const cab = [...base, ...ids.map(rotuloCampo)];
+  const cel = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
   const linhas = [...participantes].sort((a, b) => a.ordem - b.ordem)
-    .map((p) => cab.map((k) => `"${String(p[k] ?? "").replace(/"/g, '""')}"`).join(";"));
-  baixarBlob(new Blob(["\ufeff" + cab.join(";") + "\n" + linhas.join("\n")], { type: "text/csv;charset=utf-8" }), "participantes.csv");
+    .map((p) => [...base.map((k) => cel(p[k])), ...ids.map((id) => cel(p.dados?.[id]))].join(";"));
+  baixarBlob(new Blob(["\ufeff" + cab.map(cel).join(";") + "\n" + linhas.join("\n")], { type: "text/csv;charset=utf-8" }), "participantes.csv");
 };
 
 /* =====================================================================

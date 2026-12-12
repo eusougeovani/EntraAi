@@ -21,7 +21,8 @@
   <section id="tela-login">
     <div class="caixa-login">
       <img src="logo-512.png" alt="EntraAí" class="logo-login">
-      <p>Credenciamento e controle de presença.<br>Acesso restrito: entre com uma conta Google autorizada.</p>
+      <p>Credenciamento e controle de presença.<br>Entre com a sua conta Google. Seus eventos e cadastros são privados:
+        só você os vê.</p>
       <button id="btn-login" class="btn azul grande">Entrar com Google</button>
       <p id="msg-login" class="erro-txt"></p>
     </div>
@@ -30,7 +31,8 @@
   <!-- ============ PAINEL PRINCIPAL ============ -->
   <div id="app" hidden>
     <header class="topo">
-      <input id="evento" class="evento" placeholder="Nome do evento" aria-label="Nome do evento">
+      <input id="evento" class="evento" placeholder="Toque para definir o evento"
+        aria-label="Nome do evento (toque para editar na aba Config)" readonly>
       <div class="linha-topo">
         <strong id="contador">Presentes: 0 / Total: 0</strong>
         <span class="usuario"><span id="email-logado"></span> <button id="btn-sair"
@@ -42,6 +44,7 @@
       <button data-aba="cadastro" class="ativa">Cadastro</button>
       <button data-aba="lista">Lista</button>
       <button data-aba="leitor">Portaria</button>
+      <button data-aba="config">Config</button>
     </nav>
 
     <main>
@@ -51,6 +54,7 @@
           <h2>Participante principal</h2>
           <input id="titular-nome" placeholder="Nome" required>
           <input id="titular-sobrenome" placeholder="Sobrenome" required>
+          <div id="extra-titular"></div>
           <div id="convidados"></div>
           <button type="button" id="btn-add-conv" class="btn cinza">+ Adicionar convidado</button>
           <button type="submit" class="btn verde grande">Cadastrar e gerar credenciais</button>
@@ -83,6 +87,33 @@
         <div class="manual">
           <input id="manual" placeholder="#001 ou código">
           <button id="btn-manual" class="btn azul">Validar</button>
+        </div>
+      </section>
+
+      <!-- ABA CONFIG -->
+      <section id="aba-config" class="aba" hidden>
+        <div class="card">
+          <h2>Evento</h2>
+          <input id="cfg-evento" placeholder="Nome do evento" aria-label="Nome do evento">
+          <input id="cfg-empresa" placeholder="Empresa / organização" aria-label="Empresa ou organização">
+        </div>
+        <div class="card">
+          <h2>Informações a coletar</h2>
+          <p class="dica">Nome e sobrenome são sempre coletados. Ative os campos extras que o evento precisa: eles
+            aparecem no cadastro de cada pessoa.</p>
+          <div id="cfg-campos"></div>
+          <div class="campo-add">
+            <input id="cfg-novo" placeholder="Novo campo (ex.: Mesa)" maxlength="30">
+            <button type="button" id="cfg-add" class="btn cinza">Adicionar</button>
+          </div>
+          <p class="aviso">🔒 O QR Code leva só o código único. CPF e demais dados ficam apenas no cadastro, nunca no QR
+            Code nem na imagem da credencial. São dados pessoais (LGPD): colete só o necessário.</p>
+        </div>
+        <button id="cfg-salvar" class="btn verde grande">Salvar configurações</button>
+        <div class="card">
+          <h2>Conta</h2>
+          <p id="cfg-conta" class="dica"></p>
+          <button id="cfg-sair" class="btn cinza">Sair</button>
         </div>
       </section>
     </main>
