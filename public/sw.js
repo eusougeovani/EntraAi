@@ -4,7 +4,7 @@
    - NÃO guarda dados: Firestore e login do Google sempre vão direto à rede.
    - Ao publicar uma nova versão dos arquivos, troque o número em CACHE.
    ===================================================================== */
-const CACHE = "entraai-v3";
+const CACHE = "entraai-v4";
 
 // Arquivos locais pré-carregados na instalação
 const CASCA = [
@@ -12,6 +12,7 @@ const CASCA = [
   "index.html",
   "style.css",
   "app.js",
+  "config.js",
   "manifest.webmanifest",
   "logo.svg",
   "logo-512.png",

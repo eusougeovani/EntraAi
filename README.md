@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="logo-horizontal.png" alt="EntraAí" width="420">
+  <img src="docs/logo-horizontal.png" alt="EntraAí" width="420">
 </p>
 
 <p align="center">
@@ -62,12 +62,16 @@ O **EntraAí** é um web app (PWA) simples e rápido para quem precisa controlar
 ### Estrutura
 
 ```
-index.html              # telas e estrutura
-style.css               # visual (Material You / One UI)
-app.js                  # lógica: Firebase, cadastro, lista, leitor, exclusão
-sw.js                   # service worker (cache do app)
-manifest.webmanifest    # manifesto PWA
-logo.svg, *.png         # logo e ícones
+public/                       # o site (é o que vai para a Vercel)
+├─ index.html  style.css  app.js  sw.js  manifest.webmanifest
+├─ config.example.js          # modelo de configuração (copie para config.js)
+├─ .well-known/assetlinks.json  # usado pela TWA/APK
+└─ logo.svg, *.png            # logo e ícones
+docs/                         # imagens do README e guia de Release
+scripts/gerar-config.mjs      # gera o config.js na Vercel
+firestore.rules               # regras do Firestore
+vercel.json                   # build e cabeçalhos
+.github/workflows/release.yml # cria a Release a cada tag
 ```
 
 Sem build e sem dependências para instalar: HTML + CSS + JavaScript puro. Bibliotecas via CDN: [Firebase v11](https://firebase.google.com/docs/web/setup), [html5-qrcode](https://github.com/mebjas/html5-qrcode) e [qrcodejs](https://github.com/davidshimjs/qrcodejs).
@@ -79,7 +83,7 @@ Sem build e sem dependências para instalar: HTML + CSS + JavaScript puro. Bibli
 3. **Authentication → Settings → Authorized domains:** adicione o domínio onde o app ficará (ex.: `seu-app.vercel.app`).
 4. **Firestore Database:** crie o banco em modo produção.
 5. **Project settings → Your apps → Web:** registre o app e copie o `firebaseConfig`.
-6. No topo do `app.js`, preencha o `firebaseConfig` e a lista `EMAILS_AUTORIZADOS` (separe vários e-mails por vírgula).
+6. Copie `public/config.example.js` para `public/config.js` e preencha o `firebaseConfig` e a lista `EMAILS_AUTORIZADOS` (vários e-mails, separados por vírgula). O `config.js` fica fora do Git.
 
 ### 2. Regras do Firestore
 
@@ -102,21 +106,22 @@ service cloud.firestore {
 
 ### 3. Publicar na Vercel
 
-Importe o repositório na [Vercel](https://vercel.com/) como **Other** (site estático), sem build command. O HTTPS é obrigatório para a câmera e o login.
+1. Importe o repositório na [Vercel](https://vercel.com/). O `vercel.json` já define o build e a pasta `public`.
+2. Em **Settings → Environment Variables**, crie:
+   - `FIREBASE_CONFIG`: o `firebaseConfig` em JSON, em uma linha (`{"apiKey":"...","authDomain":"...", ...}`).
+   - `EMAILS_AUTORIZADOS`: e-mails separados por vírgula.
+3. Faça o deploy. O HTTPS é obrigatório para a câmera e o login.
 
-Para testar localmente, sirva a pasta em `localhost` (a câmera e o login funcionam nesse endereço):
+Para testar localmente (a câmera e o login funcionam em `localhost`):
 
 ```bash
-npx serve .
+cp public/config.example.js public/config.js   # preencha o arquivo
+npx serve public
 ```
 
-### 4. Gerar o APK
+### 4. Gerar o APK e publicar a Release
 
-O caminho mais confiável é uma **TWA (Trusted Web Activity)**, que roda no Chrome e mantém câmera e login Google funcionando:
-
-1. Publique o app com HTTPS.
-2. Em [PWABuilder](https://www.pwabuilder.com/), informe a URL e gere o pacote **Android**.
-3. Siga as instruções do PWABuilder para o arquivo `assetlinks.json` (necessário para a TWA abrir sem a barra do navegador).
+O caminho mais confiável é uma **TWA (Trusted Web Activity)**, que roda no Chrome e mantém câmera e login Google funcionando. Use o [PWABuilder](https://www.pwabuilder.com/) e siga o passo a passo em **[docs/PUBLICAR-RELEASE.md](docs/PUBLICAR-RELEASE.md)**, que cobre a assinatura, o `assetlinks.json`, a tag e a Release.
 
 > ⚠️ Evite empacotar em WebView simples: o Google bloqueia login OAuth nesse ambiente.
 
@@ -133,7 +138,8 @@ O ID do documento é o próprio código do QR Code. O número de ordem e a confi
 ## 🔒 Segurança
 
 - Não publique chaves privadas. O `firebaseConfig` do app web não é segredo, mas **a segurança depende das regras do Firestore** e do domínio autorizado.
-- Em um repositório público, os e-mails de `EMAILS_AUTORIZADOS` ficam visíveis. Prefira um e-mail dedicado ao evento.
+- O `config.js` (chaves e e-mails) fica fora do Git. Na Vercel, ele é gerado das variáveis de ambiente.
+- Nunca publique a chave de assinatura do APK (`.keystore`); o `.gitignore` já a bloqueia.
 
 ## 🗺️ Próximos passos
 

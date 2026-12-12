@@ -10,18 +10,10 @@ import {
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, getDocs, writeBatch, collection, onSnapshot, runTransaction }
   from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
-/* ====== CONFIGURAÇÃO (PREENCHA AQUI) ====== */
-const firebaseConfig = {
-  apiKey: "AIzaSyA5K1HHDiSK4LvJv3kZHKDg0DfKooD-zHc",
-  authDomain: "entraai-app.firebaseapp.com",
-  projectId: "entraai-app",
-  storageBucket: "entraai-app.firebasestorage.app",
-  messagingSenderId: "27167543559",
-  appId: "1:27167543559:web:1b0d400acacc8f41edf5a2",
-  measurementId: "G-2JK92JP3YH"
-};
-const EMAILS_AUTORIZADOS = ["adm.geovanisantos@gmail.com", "nayralice.cl@gmail.com"];
-/* ========================================== */
+/* ====== CONFIGURAÇÃO ======
+   Preenchida em config.js (copie de config.example.js). Veja o README. */
+import { firebaseConfig, EMAILS_AUTORIZADOS } from "./config.js";
+/* =========================== */
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
