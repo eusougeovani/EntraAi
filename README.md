@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/SEU-USUARIO/entraai/releases/latest"><img alt="Baixar APK" src="https://img.shields.io/badge/Baixar-APK-0b5d46?style=for-the-badge&logo=android&logoColor=white"></a>
+  <a href="https://github.com/eusougeovani/entraai/releases/latest"><img alt="Baixar APK" src="https://img.shields.io/badge/Baixar-APK-0b5d46?style=for-the-badge&logo=android&logoColor=white"></a>
   <img alt="PWA" src="https://img.shields.io/badge/PWA-pronto-1fbf7a?style=for-the-badge">
   <img alt="Licença MIT" src="https://img.shields.io/badge/licen%C3%A7a-MIT-555?style=for-the-badge">
 </p>
@@ -45,7 +45,7 @@ O **EntraAí** é um web app (PWA) simples e rápido para quem precisa controlar
 
 ### Opção 1 — APK (Android)
 
-1. Acesse a página de **[Releases](https://github.com/SEU-USUARIO/entraai/releases/latest)**.
+1. Acesse a página de **[Releases](https://github.com/eusougeovani/entraai/releases/latest)**.
 2. Baixe o arquivo `EntraAi-vX.Y.Z.apk`.
 3. Abra o arquivo no celular. Se o Android pedir, permita a instalação de apps desta fonte.
 4. Abra o **EntraAí**, entre com a conta Google autorizada e permita o uso da câmera.
@@ -147,4 +147,4 @@ Distribuído sob a licença **MIT**. Veja o arquivo `LICENSE`.
 
 ---
 
-<p align="center">Feito por <b>SEU NOME</b> · Se o EntraAí ajudou no seu evento, deixe uma ⭐ no repositório.</p>
+<p align="center">Feito por <b>Geovani Santos</b> · Se o EntraAí ajudou no seu evento, deixe uma ⭐ no repositório.</p>
