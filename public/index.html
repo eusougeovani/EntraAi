@@ -37,7 +37,8 @@
       <input id="evento" class="evento" placeholder="Toque para definir o evento"
         aria-label="Nome do evento (toque para editar na aba Config)" readonly>
       <div class="linha-topo">
-        <strong id="contador">Presentes: 0 / Total: 0</strong>
+        <span class="chips"><strong id="contador">Presentes: 0 / Total: 0</strong><span id="chip-papel"
+            class="chip-papel" hidden></span></span>
         <span class="usuario"><span id="email-logado"></span> <button id="btn-sair"
             class="btn mini">Sair</button></span>
       </div>
@@ -95,12 +96,12 @@
 
       <!-- ABA CONFIG -->
       <section id="aba-config" class="aba" hidden>
-        <div class="card">
+        <div class="card so-admin">
           <h2>Evento</h2>
           <input id="cfg-evento" placeholder="Nome do evento" aria-label="Nome do evento">
           <input id="cfg-empresa" placeholder="Empresa / organização" aria-label="Empresa ou organização">
         </div>
-        <div class="card">
+        <div class="card so-admin">
           <h2>Informações a coletar</h2>
           <p class="dica">Nome e sobrenome são sempre coletados. Ative os campos extras que o evento precisa: eles
             aparecem no cadastro de cada pessoa.</p>
@@ -112,7 +113,26 @@
           <p class="aviso">🔒 O QR Code leva só o código único. CPF e demais dados ficam apenas no cadastro, nunca no QR
             Code nem na imagem da credencial. São dados pessoais (LGPD): colete só o necessário.</p>
         </div>
-        <button id="cfg-salvar" class="btn verde grande">Salvar configurações</button>
+        <button id="cfg-salvar" class="btn verde grande so-admin">Salvar configurações</button>
+        <div class="card so-dono">
+          <h2>Equipe</h2>
+          <p class="dica">Convide outras contas Google para este evento. <b>Administrador</b> cadastra, edita e exclui;
+            <b>Portaria</b> só vê a lista e confirma presença.</p>
+          <input id="eq-email" type="email" placeholder="E-mail da conta Google" autocomplete="off" inputmode="email">
+          <div class="filtros">
+            <button type="button" data-eq-papel="admin" class="ativa">Administrador</button>
+            <button type="button" data-eq-papel="portaria">Portaria</button>
+          </div>
+          <button type="button" id="eq-add" class="btn azul grande">Convidar</button>
+          <div id="eq-lista"></div>
+          <p class="aviso">🔒 Quem entra na equipe vê os dados dos participantes (inclusive CPF e WhatsApp). Convide só
+            pessoas de confiança.</p>
+        </div>
+        <div class="card">
+          <h2>Evento em uso</h2>
+          <p id="cfg-espaco" class="dica"></p>
+          <button type="button" id="cfg-trocar" class="btn cinza">Trocar de evento</button>
+        </div>
         <div class="card">
           <h2>Aparência</h2>
           <div class="filtros">
@@ -124,6 +144,7 @@
         <div class="card">
           <h2>Conta</h2>
           <p id="cfg-conta" class="dica"></p>
+          <p class="dica">EntraAí v<span id="versao"></span></p>
           <button id="cfg-sair" class="btn cinza">Sair</button>
         </div>
       </section>

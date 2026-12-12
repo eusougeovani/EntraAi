@@ -760,3 +760,49 @@ main {
 :root[data-tema="escuro"] .logo-login {
   box-shadow: 0 0 0 1px var(--linha)
 }
+
+/* ===== Equipe e papéis ===== */
+.chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center
+}
+
+.chip-papel {
+  background: rgba(255, 255, 255, .28);
+  padding: 7px 12px;
+  border-radius: 999px;
+  font-weight: 700
+}
+
+.sw small.dica {
+  display: block;
+  margin: 2px 0 0;
+  font-weight: 400
+}
+
+.acoes-eq {
+  display: flex;
+  gap: 6px;
+  align-items: center
+}
+
+.mini-btn {
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 12px;
+  background: var(--tonal-suave);
+  color: var(--acento);
+  font: inherit;
+  font-size: .8rem;
+  font-weight: 700
+}
+
+body:not([data-papel="dono"]) .so-dono,
+body:not([data-papel="dono"]) #btn-excluir-todos,
+body[data-papel="portaria"] .so-admin,
+body[data-papel="portaria"] [data-aba="cadastro"],
+body[data-papel="portaria"] .item .excluir {
+  display: none
+}

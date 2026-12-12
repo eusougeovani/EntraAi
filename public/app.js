@@ -21,10 +21,12 @@ const db = getFirestore(app);
 
 // Cada conta Google tem o seu próprio espaço de dados: usuarios/{uid}/...
 // (as regras do Firestore garantem que ninguém lê ou altera o espaço de outra conta)
-let uid = null;
-const colP = () => collection(db, "usuarios", uid, "participantes");
-const refP = (codigo) => doc(db, "usuarios", uid, "participantes", codigo);
-const refCfg = (nome) => doc(db, "usuarios", uid, "config", nome);
+let uid = null, emailUsuario = "", nomeUsuario = "";   // conta que fez login
+let espaco = null;                                      // uid do dono do evento em uso (o próprio ou o de quem convidou)
+let papel = "dono";                                     // "dono" | "admin" | "portaria"
+const colP = () => collection(db, "usuarios", espaco, "participantes");
+const refP = (codigo) => doc(db, "usuarios", espaco, "participantes", codigo);
+const refCfg = (nome) => doc(db, "usuarios", espaco, "config", nome);
 
 /* ---------- Utilitários ---------- */
 const $ = (s) => document.querySelector(s);
@@ -85,13 +87,13 @@ $("#btn-login").onclick = async () => {
 getRedirectResult(auth).catch((e) => mostrarMsgLogin("Falha no login: " + e.code));
 
 onAuthStateChanged(auth, async (user) => {
-  if (!user) { uid = null; pararTudo(); $("#app").hidden = true; $("#tela-login").hidden = false; return; }
-  uid = user.uid;
+  if (!user) { uid = null; espaco = null; pararTudo(); $("#app").hidden = true; $("#tela-login").hidden = false; return; }
+  uid = user.uid; emailUsuario = (user.email || "").toLowerCase(); nomeUsuario = user.displayName || user.email || "";
   mostrarMsgLogin("");
   $("#tela-login").hidden = true; $("#app").hidden = false;
   $("#email-logado").textContent = user.email;
   $("#cfg-conta").textContent = user.displayName ? `${user.displayName} · ${user.email}` : user.email;
-  iniciarSincronizacao();
+  iniciarSessao();
 });
 
 $("#btn-sair").onclick = $("#cfg-sair").onclick = () => signOut(auth);
@@ -103,9 +105,16 @@ function pararTudo() { unsubs.forEach((u) => u()); unsubs = []; pararCamera(); }
    ===================================================================== */
 function iniciarSincronizacao() {
   pararTudo();
-  const erro = (e) => toast(e.code === "permission-denied"
-    ? "Sem permissão no Firestore: publique as regras novas (firestore.rules) e atualize o app."
-    : "Erro de sincronização: " + e.code, true);
+  const erro = (e) => {
+    if (e.code === "permission-denied" && espaco !== uid) {   // o dono encerrou o seu acesso à equipe
+      toast("Seu acesso a este evento foi encerrado. Voltando ao seu evento.", true);
+      try { localStorage.removeItem("entraai-espaco"); } catch (_) { }
+      return entrar({ uid, papel: "dono", nome: "", dono: "" });
+    }
+    toast(e.code === "permission-denied"
+      ? "Sem permissão no Firestore: publique as regras novas (firestore.rules) e atualize o app."
+      : "Erro de sincronização: " + e.code, true);
+  };
   unsubs.push(onSnapshot(colP(), (snap) => {
     participantes = snap.docs.map((d) => d.data());
     renderLista(); renderContador();
@@ -122,6 +131,11 @@ function iniciarSincronizacao() {
     camposCfg = { ativos: d.ativos || [], personalizados: d.personalizados || [] };
     rascunho = JSON.parse(JSON.stringify(camposCfg));
     renderCfgCampos(); renderExtras(); renderLista();   // a lista usa os nomes dos campos
+  }, erro));
+  if (papel === "dono") unsubs.push(onSnapshot(refCfg("equipe"), (s) => {
+    const d = s.exists() ? s.data() : {};
+    equipe = { admins: d.admins || [], portaria: d.portaria || [] };
+    renderEquipe();
   }, erro));
 }
 
@@ -188,6 +202,131 @@ $$(".abas button").forEach((b) => (b.onclick = () => {
   $$(".aba").forEach((s) => (s.hidden = s.id !== "aba-" + b.dataset.aba));
   if (b.dataset.aba === "leitor") ligarCamera(); else pararCamera();
 }));
+
+/* =====================================================================
+   EQUIPE — várias contas Google no mesmo evento
+   dono: tudo, inclusive a equipe | administrador: cadastra, edita e exclui um a um
+   portaria: vê a lista e confirma presença
+   (a permissão real é garantida pelas regras do Firestore; a tela só esconde o que não cabe ao papel)
+   ===================================================================== */
+let equipe = { admins: [], portaria: [] };
+let eqPapel = "admin";
+let espacosCache = [];
+const ROTULO_PAPEL = { dono: "Dono", admin: "Administrador", portaria: "Portaria" };
+
+// Eventos aos quais esta conta tem acesso: o próprio + os de quem a convidou
+async function listarEspacos() {
+  const proprio = { uid, papel: "dono", nome: "", dono: "Meu evento" };
+  try { const s = await getDoc(doc(db, "usuarios", uid, "config", "evento")); proprio.nome = s.exists() ? s.data().nome || "" : ""; } catch (_) { }
+  const lista = [proprio];
+  try {
+    const convites = await getDocs(collection(db, "acessos", emailUsuario, "espacos"));
+    for (const c of convites.docs) {
+      try {   // o convite só vale se o dono ainda mantém esta conta na equipe (senão a leitura é negada)
+        const eq = (await getDoc(doc(db, "usuarios", c.id, "config", "equipe"))).data() || {};
+        const aqui = (eq.admins || []).includes(emailUsuario) ? "admin" : (eq.portaria || []).includes(emailUsuario) ? "portaria" : null;
+        if (!aqui) continue;
+        const ev = await getDoc(doc(db, "usuarios", c.id, "config", "evento"));
+        lista.push({ uid: c.id, papel: aqui, nome: ev.exists() ? ev.data().nome || "" : "", dono: c.data().donoNome || c.data().donoEmail || "outra conta" });
+      } catch (_) { /* sem acesso: ignora */ }
+    }
+  } catch (_) { }
+  return lista;
+}
+
+async function iniciarSessao() {
+  espacosCache = await listarEspacos();
+  let salvo = null; try { salvo = localStorage.getItem("entraai-espaco"); } catch (_) { }
+  const alvo = espacosCache.find((e) => e.uid === salvo);
+  if (alvo) return entrar(alvo);
+  if (espacosCache.length > 1) return abrirEscolhaEspaco();
+  entrar(espacosCache[0]);
+}
+
+function abrirEscolhaEspaco() {
+  abrirModal("", `<h2>Escolha o evento</h2><p class="dica">Você tem acesso a mais de um evento.</p>`,
+    espacosCache.map((e) => [
+      e.papel === "dono" ? `Meu evento${e.nome ? ": " + e.nome : ""}` : `${e.nome || "Evento"} · ${e.dono} (${ROTULO_PAPEL[e.papel]})`,
+      e.uid === espaco ? "azul" : "cinza",
+      () => { fecharModal(); entrar(e); }
+    ]));
+}
+
+function entrar(alvo) {
+  espaco = alvo.uid; papel = alvo.papel;                       // (antes de qualquer espera)
+  try { localStorage.setItem("entraai-espaco", espaco); } catch (_) { }
+  document.body.dataset.papel = papel;
+  const chip = $("#chip-papel"); chip.hidden = papel === "dono"; chip.textContent = `Equipe · ${ROTULO_PAPEL[papel]}`;
+  $("#cfg-espaco").textContent = papel === "dono" ? "Você está no seu próprio evento."
+    : `Você está no evento de ${alvo.dono || "outra conta"}, como ${ROTULO_PAPEL[papel]}.`;
+  participantes = []; eventoNome = ""; $("#evento").value = ""; renderLista(); renderContador();
+  iniciarSincronizacao();
+  $(papel === "portaria" ? '[data-aba="leitor"]' : '[data-aba="cadastro"]').click();   // abre a aba certa para o papel
+}
+
+$("#cfg-trocar").onclick = async () => {
+  espacosCache = await listarEspacos();
+  if (espacosCache.length < 2) return toast("Você ainda não foi convidado(a) para outro evento");
+  abrirEscolhaEspaco();
+};
+
+// ---- Gerenciar a equipe (somente o dono) ----
+$$("[data-eq-papel]").forEach((b) => (b.onclick = () => {
+  eqPapel = b.dataset.eqPapel;
+  $$("[data-eq-papel]").forEach((x) => x.classList.toggle("ativa", x === b));
+}));
+
+function renderEquipe() {
+  const itens = [...equipe.admins.map((e) => [e, "Administrador"]), ...equipe.portaria.map((e) => [e, "Portaria"])];
+  $("#eq-lista").innerHTML = itens.map(([e, p]) => `<div class="sw"><span>${esc(e)}<small class="dica">${p}</small></span>
+    <span class="acoes-eq"><button type="button" class="mini-btn" data-eq-conv="${esc(e)}">Convite</button>
+    <button type="button" class="rm-campo" data-eq-rm="${esc(e)}" aria-label="Remover">✕</button></span></div>`).join("")
+    || '<p class="dica">Ninguém na equipe ainda.</p>';
+}
+
+$("#eq-add").onclick = async () => {
+  const email = $("#eq-email").value.trim().toLowerCase();
+  if (!/^\S+@\S+\.\S+$/.test(email)) return toast("E-mail inválido", true);
+  if (email === emailUsuario) return toast("Esse é o seu e-mail: você já é o dono", true);
+  if (equipe.admins.includes(email) || equipe.portaria.includes(email)) return toast("Essa pessoa já está na equipe", true);
+  const nova = { admins: [...equipe.admins], portaria: [...equipe.portaria] };
+  nova[eqPapel === "admin" ? "admins" : "portaria"].push(email);
+  try {
+    const lote = writeBatch(db);
+    lote.set(refCfg("equipe"), nova);
+    lote.set(doc(db, "acessos", email, "espacos", uid), { donoEmail: emailUsuario, donoNome: nomeUsuario, papel: eqPapel, em: new Date().toISOString() });
+    await lote.commit();
+    $("#eq-email").value = "";
+    toast("Pessoa adicionada. Toque em “Convite” para avisá-la.");
+  } catch (e) { toast("Não foi possível adicionar: " + (e.code || e.message), true); }
+};
+
+$("#eq-lista").addEventListener("click", (e) => {
+  const rm = e.target.dataset.eqRm, cv = e.target.dataset.eqConv;
+  if (rm) pedirRemocao(rm); else if (cv) enviarConvite(cv);
+});
+
+function pedirRemocao(email) {
+  abrirModal("negado", `<h2>Remover da equipe?</h2><p><b>${esc(email)}</b> perderá o acesso a este evento.</p>`, [
+    ["Sim, remover", "vermelho", async () => {
+      const nova = { admins: equipe.admins.filter((x) => x !== email), portaria: equipe.portaria.filter((x) => x !== email) };
+      try {
+        const lote = writeBatch(db);
+        lote.set(refCfg("equipe"), nova);
+        lote.delete(doc(db, "acessos", email, "espacos", uid));
+        await lote.commit(); toast("Pessoa removida da equipe");
+      } catch (e) { toast("Não foi possível remover: " + (e.code || e.message), true); }
+      fecharModal();
+    }],
+    ["Cancelar", "cinza", fecharModal]
+  ]);
+}
+
+async function enviarConvite(email) {
+  const texto = `Você foi convidado(a) para a equipe do evento "${eventoNome || "EntraAí"}" no EntraAí. Entre com a conta Google ${email} em ${location.origin} e, na aba Config, toque em “Trocar de evento”.`;
+  if (navigator.share) { try { await navigator.share({ text: texto }); } catch (_) { } return; }
+  window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
+}
 
 /* =====================================================================
    ABA 1 — CADASTRO + CREDENCIAL PNG
@@ -440,6 +579,7 @@ function pedirExclusao(p) {
 
 // Exclui TODOS os cadastros e reinicia a numeração em #001 (exige digitar EXCLUIR)
 function pedirExclusaoTotal() {
+  if (papel !== "dono") return toast("Só o dono do evento pode excluir todos os cadastros", true);
   if (!participantes.length) return toast("Não há cadastros para excluir", true);
   abrirModal("negado", `<h2>Excluir TODOS os cadastros?</h2>
     <p>Serão apagados <b>${participantes.length}</b> cadastros e a numeração voltará para #001.
@@ -535,7 +675,7 @@ function abrirModal(classe, html, botoes) {
     b.className = "btn " + cls; b.textContent = txt; b.onclick = fn; caixa.appendChild(b);
   });
   $("#modal").hidden = false;
-  if (navigator.vibrate) navigator.vibrate(classe === "negado" ? [200, 100, 200] : 80);
+  if (navigator.vibrate && navigator.userActivation?.hasBeenActive) navigator.vibrate(classe === "negado" ? [200, 100, 200] : 80);
 }
 
 const negado = (titulo, corpo) =>
@@ -584,7 +724,7 @@ if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => { }));
 }
 
-const VERSAO = "1.1.0";   // atualize a cada Release
+const VERSAO = "1.0.0";   // atualize a cada Release
 $("#versao").textContent = VERSAO;
 
 /* =====================================================================
