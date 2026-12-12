@@ -329,6 +329,35 @@ $("#form-cadastro").addEventListener("submit", async (e) => {
   btn.disabled = false;
 });
 
+/* ---------- Compartilhar no WhatsApp ----------
+   No celular: abre a folha de compartilhamento do Android com a imagem; escolha o WhatsApp e o contato.
+   (O WhatsApp não permite escolher o contato por código quando há imagem anexada.)
+   No computador: baixa a imagem e abre o WhatsApp Web com o número do participante, se houver. */
+async function arquivoCredencial(p) {
+  const c = await desenharCartao(p);
+  const blob = await new Promise((r) => c.toBlob(r, "image/png"));
+  return new File([blob], `${fmtOrdem(p.ordem)}-${p.nomeCompleto}`.replace(/[^\w\-]+/g, "_") + ".png", { type: "image/png" });
+}
+const textoCredencial = (p) =>
+  `Olá, ${p.nome}! Sua credencial para ${eventoNome || "o evento"} (${fmtOrdem(p.ordem)}). Apresente o QR Code na entrada.`;
+const waNumero = (d) => { d = String(d || "").replace(/\D/g, ""); return !d ? "" : d.length <= 11 ? "55" + d : d; };
+
+async function compartilhar(lista) {
+  try {
+    const arquivos = await Promise.all(lista.map(arquivoCredencial));
+    const texto = lista.length === 1 ? textoCredencial(lista[0]) : `Credenciais de ${eventoNome || "evento"}`;
+    if (navigator.canShare?.({ files: arquivos })) {
+      try { await navigator.share({ files: arquivos, text: texto, title: eventoNome || "Credencial" }); }
+      catch (e) { if (e.name !== "AbortError") toast("Não foi possível compartilhar: " + e.message, true); }
+      return;
+    }
+    arquivos.forEach((f, i) => setTimeout(() => baixarBlob(f, f.name), i * 500));
+    const num = lista.length === 1 ? waNumero(lista[0].dados?.whatsapp) : "";
+    const w = window.open(`https://wa.me/${num}?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
+    toast(w ? "Imagem baixada: anexe no WhatsApp" : "Imagem baixada. Permita pop-ups para abrir o WhatsApp", !w);
+  } catch (e) { toast("Erro ao gerar a credencial: " + e.message, true); }
+}
+
 async function mostrarResultado(lista) {
   const box = $("#resultado"); box.innerHTML = "<h2>Credenciais geradas</h2>";
   if (lista.length > 1) {
@@ -336,6 +365,10 @@ async function mostrarResultado(lista) {
     b.className = "btn azul grande"; b.textContent = "Baixar todos (PNG)";
     b.onclick = async () => { for (const p of lista) { await baixarCredencial(p); await new Promise((r) => setTimeout(r, 500)); } };
     box.appendChild(b);
+    const z = document.createElement("button");
+    z.className = "btn verde grande"; z.textContent = "Compartilhar todos no WhatsApp";
+    z.onclick = () => compartilhar(lista);
+    box.appendChild(z);
   }
   for (const p of lista) {
     const card = document.createElement("div"); card.className = "cartao";
@@ -343,7 +376,10 @@ async function mostrarResultado(lista) {
     const b = document.createElement("button");
     b.className = "btn azul"; b.textContent = `Baixar PNG ${fmtOrdem(p.ordem)}`;
     b.onclick = () => baixarCredencial(p);
-    card.appendChild(document.createElement("br")); card.appendChild(b);
+    const z = document.createElement("button");
+    z.className = "btn verde"; z.textContent = "WhatsApp";
+    z.onclick = () => compartilhar([p]);
+    card.appendChild(document.createElement("br")); card.appendChild(b); card.appendChild(document.createTextNode(" ")); card.appendChild(z);
     box.appendChild(card);
   }
 }
@@ -372,15 +408,15 @@ function renderLista() {
     <li class="item ${p.presente ? "presente" : "ausente"}">
       <div><b class="nome">${esc(p.nomeCompleto)}</b>
         <small>${fmtOrdem(p.ordem)} · ${esc(p.tipo)}${p.presente ? " · ✔ Presente às " + fmtHora(p.horarioCheckin) : ""}</small>${resumo(p) ? `<small>${resumo(p)}</small>` : ""}</div>
-      <div class="acoes"><button data-dl="${esc(p.codigo)}">PNG</button><button class="excluir" data-del="${esc(p.codigo)}">Excluir</button></div>
+      <div class="acoes"><button data-dl="${esc(p.codigo)}">PNG</button><button class="zap" data-zap="${esc(p.codigo)}">WhatsApp</button><button class="excluir" data-del="${esc(p.codigo)}">Excluir</button></div>
     </li>`).join("") || "<p class='dica'>Nenhum participante encontrado.</p>";
 }
 
 $("#lista").onclick = (e) => {
-  const { dl, del } = e.target.dataset;
-  const p = participantes.find((x) => x.codigo === (dl || del));
+  const { dl, del, zap } = e.target.dataset;
+  const p = participantes.find((x) => x.codigo === (dl || del || zap));
   if (!p) return;
-  if (dl) baixarCredencial(p); else pedirExclusao(p);
+  if (dl) baixarCredencial(p); else if (zap) compartilhar([p]); else pedirExclusao(p);
 };
 
 /* ---------- Exclusão de cadastros ---------- */

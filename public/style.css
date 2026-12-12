@@ -666,3 +666,13 @@ main {
 #extra-titular:empty {
   display: none
 }
+
+/* ===== WhatsApp ===== */
+.item .zap {
+  background: #dcf5e6;
+  color: #0a6b3d
+}
+
+.cartao .btn {
+  margin: 8px 3px 0
+}
