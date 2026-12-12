@@ -574,3 +574,21 @@ async function confirmar(codigo) {
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => { }));
 }
+
+/* =====================================================================
+   TEMA — automático (segue o sistema), claro ou escuro
+   ===================================================================== */
+const mqEscuro = matchMedia("(prefers-color-scheme: dark)");
+const prefTema = () => { try { return localStorage.getItem("entraai-tema") || "auto"; } catch (_) { return "auto"; } };
+function aplicarTema() {
+  const p = prefTema(), escuro = p === "escuro" || (p === "auto" && mqEscuro.matches);
+  document.documentElement.dataset.tema = escuro ? "escuro" : "claro";
+  document.querySelector('meta[name="theme-color"]').content = escuro ? "#0c3b2f" : "#0b5d46";
+  $$("[data-tema-op]").forEach((b) => b.classList.toggle("ativa", b.dataset.temaOp === p));
+}
+$$("[data-tema-op]").forEach((b) => (b.onclick = () => {
+  try { localStorage.setItem("entraai-tema", b.dataset.temaOp); } catch (_) { }
+  aplicarTema();
+}));
+mqEscuro.addEventListener?.("change", aplicarTema);
+aplicarTema();

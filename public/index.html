@@ -5,6 +5,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0b5d46">
+  <meta name="color-scheme" content="light dark">
+  <script>/* aplica o tema antes de desenhar a tela (evita o "clarão" no modo escuro) */
+    try { var p = localStorage.getItem("entraai-tema") || "auto"; document.documentElement.dataset.tema = (p === "escuro" || (p === "auto" && matchMedia("(prefers-color-scheme: dark)").matches)) ? "escuro" : "claro" } catch (e) { }</script>
   <title>EntraAí</title>
   <link rel="icon" href="icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
@@ -110,6 +113,14 @@
             Code nem na imagem da credencial. São dados pessoais (LGPD): colete só o necessário.</p>
         </div>
         <button id="cfg-salvar" class="btn verde grande">Salvar configurações</button>
+        <div class="card">
+          <h2>Aparência</h2>
+          <div class="filtros">
+            <button type="button" data-tema-op="auto">Automático</button>
+            <button type="button" data-tema-op="claro">Claro</button>
+            <button type="button" data-tema-op="escuro">Escuro</button>
+          </div>
+        </div>
         <div class="card">
           <h2>Conta</h2>
           <p id="cfg-conta" class="dica"></p>

@@ -16,6 +16,27 @@
   --linha: #dbe5df;
   --perigo: #c62828;
   --sombra: 0 1px 2px rgba(16, 40, 30, .08), 0 4px 14px rgba(16, 40, 30, .06);
+  --prim: #0b5d46;
+  --on-prim: #fff;
+  --acento: #0b5d46;
+  --campo-borda: #9bb0a5;
+  --campo-bg: #fff;
+  --perigo-fundo: #fde7e7;
+  --perigo-txt: #b3261e;
+  --negado-bg: #fff3f2;
+  --ok-txt: #0a7a45;
+  --ok-barra: #16a06b;
+  --ok-fundo: #dcf5e6;
+  --ok-txt2: #0a6b3d;
+  --barra-ausente: #b7c7be;
+  --trilho: #cfd9d3;
+  --alca: #c5d0ca;
+  --toast-bg: #2b3631;
+  --toast-txt: #fff;
+  --aviso-txt: #07463a;
+  --topo-a: #0f6b50;
+  --topo-b: #07463a;
+  color-scheme: light;
 }
 
 * {
@@ -42,7 +63,7 @@ h2 {
 
 h2 {
   font-size: 1.05rem;
-  color: var(--verde);
+  color: var(--acento);
   font-weight: 700
 }
 
@@ -51,16 +72,16 @@ input {
   width: 100%;
   padding: 15px 16px;
   margin: 6px 0;
-  border: 1.5px solid #9bb0a5;
+  border: 1.5px solid var(--campo-borda);
   border-radius: 16px;
   font: inherit;
-  background: #fff;
+  background: var(--campo-bg);
   color: var(--txt)
 }
 
 input:focus {
   outline: none;
-  border-color: var(--verde);
+  border-color: var(--acento);
   box-shadow: 0 0 0 3px rgba(11, 93, 70, .18)
 }
 
@@ -101,7 +122,8 @@ input:focus {
 }
 
 .azul {
-  background: var(--verde)
+  background: var(--prim);
+  color: var(--on-prim)
 }
 
 .verde {
@@ -114,7 +136,7 @@ input:focus {
 
 .cinza {
   background: var(--tonal);
-  color: var(--verde)
+  color: var(--acento)
 }
 
 /* Login */
@@ -124,11 +146,11 @@ input:focus {
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: linear-gradient(160deg, #0f6b50, #07463a)
+  background: linear-gradient(160deg, var(--topo-a), var(--topo-b))
 }
 
 .caixa-login {
-  background: #fff;
+  background: var(--card);
   padding: 32px 24px;
   border-radius: 32px;
   max-width: 380px;
@@ -152,13 +174,13 @@ input:focus {
 }
 
 .erro-txt {
-  color: var(--perigo) !important;
+  color: var(--perigo-txt) !important;
   font-weight: 700
 }
 
 /* Topo (barra de app grande, estilo One UI) */
 .topo {
-  background: linear-gradient(160deg, #0f6b50, #07463a);
+  background: linear-gradient(160deg, var(--topo-a), var(--topo-b));
   color: #fff;
   padding: calc(14px + env(safe-area-inset-top)) 16px 18px;
   border-radius: 0 0 28px 28px;
@@ -226,7 +248,7 @@ input:focus {
   bottom: 0;
   z-index: 10;
   display: flex;
-  background: #fff;
+  background: var(--card);
   padding: 10px 8px calc(10px + env(safe-area-inset-bottom));
   box-shadow: 0 -1px 0 var(--linha), 0 -6px 18px rgba(16, 40, 30, .07)
 }
@@ -243,7 +265,8 @@ input:focus {
   flex-direction: column;
   align-items: center;
   gap: 5px;
-  padding: 0
+  padding: 0;
+  position: relative
 }
 
 .abas button::before {
@@ -251,31 +274,48 @@ input:focus {
   width: 64px;
   height: 32px;
   border-radius: 16px;
-  background: center/24px no-repeat;
-  opacity: .6;
-  transition: background-color .2s, opacity .2s
+  transition: background-color .2s
+}
+
+.abas button::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  width: 24px;
+  height: 24px;
+  margin-left: -12px;
+  background: var(--txt-2);
+  -webkit-mask: center/24px no-repeat;
+  mask: center/24px no-repeat
 }
 
 .abas button.ativa {
-  color: var(--verde);
+  color: var(--acento);
   font-weight: 700
 }
 
 .abas button.ativa::before {
-  background-color: var(--tonal);
-  opacity: 1
+  background-color: var(--tonal)
 }
 
-.abas [data-aba=cadastro]::before {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%230b5d46' d='M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/%3E%3C/svg%3E")
+.abas button.ativa::after {
+  background: var(--acento)
 }
 
-.abas [data-aba=lista]::before {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%230b5d46' d='M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z'/%3E%3C/svg%3E")
+.abas [data-aba=cadastro]::after {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%230b5d46' d='M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%230b5d46' d='M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/%3E%3C/svg%3E")
 }
 
-.abas [data-aba=leitor]::before {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%230b5d46' d='M9.5 6.5v3h-3v-3h3M11 5H5v6h6V5zm-1.5 9.5v3h-3v-3h3M11 13H5v6h6v-6zm6.5-6.5v3h-3v-3h3M19 5h-6v6h6V5zm-6 8h1.5v1.5H13V13zm1.5 1.5H16V16h-1.5v-1.5zM16 13h1.5v1.5H16V13zm-3 3h1.5v1.5H13V16zm1.5 1.5H16V19h-1.5v-1.5zM16 16h1.5v1.5H16V16zm1.5-1.5H19V16h-1.5v-1.5zm0 3H19V19h-1.5v-1.5zM22 7h-2V4h-3V2h5v5zm0 15v-5h-2v3h-3v2h5zM2 22h5v-2H4v-3H2v5zM2 2v5h2V4h3V2H2z'/%3E%3C/svg%3E")
+.abas [data-aba=lista]::after {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%230b5d46' d='M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%230b5d46' d='M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z'/%3E%3C/svg%3E")
+}
+
+.abas [data-aba=leitor]::after {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%230b5d46' d='M9.5 6.5v3h-3v-3h3M11 5H5v6h6V5zm-1.5 9.5v3h-3v-3h3M11 13H5v6h6v-6zm6.5-6.5v3h-3v-3h3M19 5h-6v6h6V5zm-6 8h1.5v1.5H13V13zm1.5 1.5H16V16h-1.5v-1.5zM16 13h1.5v1.5H16V13zm-3 3h1.5v1.5H13V16zm1.5 1.5H16V19h-1.5v-1.5zM16 16h1.5v1.5H16V16zm1.5-1.5H19V16h-1.5v-1.5zm0 3H19V19h-1.5v-1.5zM22 7h-2V4h-3V2h5v5zm0 15v-5h-2v3h-3v2h5zM2 22h5v-2H4v-3H2v5zM2 2v5h2V4h3V2H2z'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%230b5d46' d='M9.5 6.5v3h-3v-3h3M11 5H5v6h6V5zm-1.5 9.5v3h-3v-3h3M11 13H5v6h6v-6zm6.5-6.5v3h-3v-3h3M19 5h-6v6h6V5zm-6 8h1.5v1.5H13V13zm1.5 1.5H16V16h-1.5v-1.5zM16 13h1.5v1.5H16V13zm-3 3h1.5v1.5H13V16zm1.5 1.5H16V19h-1.5v-1.5zM16 16h1.5v1.5H16V16zm1.5-1.5H19V16h-1.5v-1.5zm0 3H19V19h-1.5v-1.5zM22 7h-2V4h-3V2h5v5zm0 15v-5h-2v3h-3v2h5zM2 22h5v-2H4v-3H2v5zM2 2v5h2V4h3V2H2z'/%3E%3C/svg%3E")
 }
 
 main {
@@ -309,8 +349,8 @@ main {
 }
 
 .conv button {
-  background: #fde7e7;
-  color: #b3261e;
+  background: var(--perigo-fundo);
+  color: var(--perigo-txt);
   border: 0;
   border-radius: 999px;
   width: 40px;
@@ -349,7 +389,7 @@ main {
 .filtros button {
   flex: 1;
   padding: 10px 6px;
-  border: 1.5px solid #9bb0a5;
+  border: 1.5px solid var(--campo-borda);
   background: transparent;
   color: var(--txt-2);
   font: inherit;
@@ -360,21 +400,21 @@ main {
 .filtros button.ativa {
   background: var(--tonal);
   border-color: var(--tonal);
-  color: var(--verde)
+  color: var(--acento)
 }
 
 .filtros .btn {
   border: 0;
   background: var(--tonal-suave);
-  color: var(--verde);
+  color: var(--acento);
   font-size: .85rem;
   padding: 10px 4px;
   margin: 0
 }
 
 .filtros .btn.vermelho {
-  background: #fde7e7;
-  color: #b3261e
+  background: var(--perigo-fundo);
+  color: var(--perigo-txt)
 }
 
 #lista {
@@ -392,11 +432,11 @@ main {
   border-radius: 22px;
   padding: 14px 14px 14px 20px;
   margin: 10px 0;
-  box-shadow: var(--sombra), inset 6px 0 0 #111827
+  box-shadow: var(--sombra), inset 6px 0 0 var(--barra-ausente)
 }
 
 .item.presente {
-  box-shadow: var(--sombra), inset 6px 0 0 #DC2626
+  box-shadow: var(--sombra), inset 6px 0 0 var(--ok-barra)
 }
 
 .item .nome {
@@ -404,15 +444,15 @@ main {
 }
 
 .item.ausente .nome {
-  color: #111827
+  color: var(--txt)
 }
 
-/* NÃO escaneado = preto */
+/* ainda não entrou = texto padrão */
 .item.presente .nome {
-  color: #DC2626
+  color: var(--ok-txt)
 }
 
-/* JÁ escaneado = vermelho */
+/* já entrou = verde */
 .item small {
   display: block;
   color: var(--txt-2);
@@ -428,7 +468,7 @@ main {
 
 .item button {
   background: var(--tonal-suave);
-  color: var(--verde);
+  color: var(--acento);
   border: 0;
   border-radius: 999px;
   padding: 9px 14px;
@@ -438,8 +478,8 @@ main {
 }
 
 .item .excluir {
-  background: #fde7e7;
-  color: #b3261e
+  background: var(--perigo-fundo);
+  color: var(--perigo-txt)
 }
 
 /* Leitor */
@@ -480,7 +520,7 @@ main {
 }
 
 #modal-caixa {
-  background: #fff;
+  background: var(--card);
   border-radius: 28px 28px 0 0;
   padding: 28px 20px calc(20px + env(safe-area-inset-bottom));
   width: 100%;
@@ -498,22 +538,22 @@ main {
   height: 4px;
   margin-left: -20px;
   border-radius: 2px;
-  background: #c5d0ca
+  background: var(--alca)
 }
 
 #modal-caixa.negado {
-  background: #fff3f2
+  background: var(--negado-bg)
 }
 
 #modal-caixa.negado h2 {
-  color: var(--perigo);
+  color: var(--perigo-txt);
   font-size: 1.35rem
 }
 
 #modal-caixa .ordem {
   font-size: 3rem;
   font-weight: 800;
-  color: var(--verde)
+  color: var(--acento)
 }
 
 #modal-caixa .pessoa {
@@ -538,8 +578,8 @@ main {
   bottom: calc(96px + env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
-  background: #2b3631;
-  color: #fff;
+  background: var(--toast-bg);
+  color: var(--toast-txt);
   padding: 14px 22px;
   border-radius: 16px;
   font-weight: 600;
@@ -553,8 +593,9 @@ main {
 }
 
 /* ===== Aba Config e campos extras ===== */
-.abas [data-aba=config]::before {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%230b5d46' d='M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z'/%3E%3C/svg%3E")
+.abas [data-aba=config]::after {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%230b5d46' d='M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%230b5d46' d='M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z'/%3E%3C/svg%3E")
 }
 
 .evento[readonly] {
@@ -588,7 +629,7 @@ main {
   margin: 0;
   border: 0;
   border-radius: 16px;
-  background: #cfd9d3;
+  background: var(--trilho);
   position: relative;
   flex: none;
   cursor: pointer;
@@ -609,7 +650,7 @@ main {
 }
 
 .sw input:checked {
-  background: var(--verde)
+  background: var(--prim)
 }
 
 .sw input:checked::after {
@@ -621,8 +662,8 @@ main {
 }
 
 .rm-campo {
-  background: #fde7e7;
-  color: #b3261e;
+  background: var(--perigo-fundo);
+  color: var(--perigo-txt);
   border: 0;
   border-radius: 999px;
   width: 36px;
@@ -644,7 +685,7 @@ main {
 
 .aviso {
   background: var(--tonal-suave);
-  color: var(--verde-esc);
+  color: var(--aviso-txt);
   border-radius: 16px;
   padding: 12px 14px;
   font-size: .88rem;
@@ -669,10 +710,53 @@ main {
 
 /* ===== WhatsApp ===== */
 .item .zap {
-  background: #dcf5e6;
-  color: #0a6b3d
+  background: var(--ok-fundo);
+  color: var(--ok-txt2)
 }
 
 .cartao .btn {
   margin: 8px 3px 0
+}
+
+/* ===== Modo escuro (aplicado por data-tema="escuro" no <html>) ===== */
+:root[data-tema="escuro"] {
+  color-scheme: dark;
+  --prim: #138a5c;
+  --on-prim: #fff;
+  --acento: #7fdcb2;
+  --verde-ok: #0f7a54;
+  --tonal: #1d4a3a;
+  --tonal-suave: #17352b;
+  --fundo: #0d1512;
+  --card: #16211c;
+  --txt: #e8f0ec;
+  --txt-2: #a5b5ad;
+  --linha: #2a3a33;
+  --perigo: #d84343;
+  --sombra: 0 1px 2px rgba(0, 0, 0, .45), 0 4px 14px rgba(0, 0, 0, .3);
+  --campo-borda: #4d6157;
+  --campo-bg: #101a16;
+  --perigo-fundo: #4a2523;
+  --perigo-txt: #ffb4ab;
+  --negado-bg: #2e1b1a;
+  --ok-txt: #6fe0ac;
+  --ok-barra: #2fbf86;
+  --ok-fundo: #1d4a3a;
+  --ok-txt2: #8aeabf;
+  --barra-ausente: #4d6157;
+  --trilho: #41524a;
+  --alca: #4a5a53;
+  --toast-bg: #dfe8e3;
+  --toast-txt: #10201a;
+  --aviso-txt: #b9e6d3;
+  --topo-a: #0c3b2f;
+  --topo-b: #05211a;
+}
+
+:root[data-tema="escuro"] #leitor {
+  box-shadow: 0 0 0 1px var(--linha)
+}
+
+:root[data-tema="escuro"] .logo-login {
+  box-shadow: 0 0 0 1px var(--linha)
 }
