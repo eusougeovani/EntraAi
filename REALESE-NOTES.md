@@ -1,6 +1,6 @@
 ## EntraAí v1.0.0 — primeira versão pública 🎉
 
-Credenciamento e controle de presença em eventos com **QR Code único**: cadastre, gere a credencial, envie pelo WhatsApp, leia na portaria e acompanhe tudo em tempo real.
+**Credenciamento sem fila.** Cadastre, gere a credencial com **QR Code único**, envie pelo WhatsApp, valide no Scanner e acompanhe a presença em tempo real, com a sua equipe.
 
 ### 📥 Baixar
 
@@ -8,24 +8,25 @@ Credenciamento e controle de presença em eventos com **QR Code único**: cadast
 | --- | --- |
 | 📱 Usar no Android | Baixe **`EntraAi-v1.0.0.apk`** abaixo, abra no celular e permita a instalação |
 | 🌐 Usar pelo navegador | Abra o endereço do app no Chrome e toque em **⋮ → Instalar app** |
-| 🧑‍💻 Hospedar a minha cópia | Baixe **`entraai-web-v1.0.0.zip`** e siga o [README](https://github.com/eusougeovani/entraai#readme) |
+| 🧑‍💻 Hospedar a minha cópia | Baixe **`entraai-web-v1.0.0.zip`** (anexado automaticamente) e siga o [README](https://github.com/eusougeovani/entraai#readme) |
 
 ### ✨ Destaques
 
 - 🔐 Login com Google, com espaço privado para cada conta
-- 🧩 Campos configuráveis (WhatsApp, CPF, cargo…) e credencial em PNG só com o código no QR
-- 💬 Compartilhamento da credencial direto no WhatsApp
-- 📷 Leitor na portaria com bloqueio de QR Code repetido e validação manual
-- 📋 Lista em tempo real, backup JSON/CSV e exclusão de cadastros
+- 👥 **Equipe:** convide outras contas como Administrador ou Validador
+- 🔒 O Validador não vê dados pessoais (CPF, WhatsApp…); o QR Code leva só o código
+- 🧩 Campos configuráveis e credencial em PNG, com envio direto pelo WhatsApp
+- 📷 Scanner com bloqueio de QR Code repetido e validação manual
+- 📋 Lista em tempo real com barra de progresso, backup JSON/CSV e exclusão de cadastros
 - 🌙 Modo escuro e instalação como app (PWA/APK)
 
 ### ⚠️ Importante
 
-- Use a **mesma conta Google** em todos os aparelhos do evento.
 - Para hospedar a sua cópia, você precisa de um projeto Firebase próprio e de publicar as regras do arquivo `firestore.rules`.
+- Convide pela conta Google correta: o e-mail do convite precisa ser o da conta que a pessoa vai usar para entrar.
 
 ### 🔐 Verificação
 
-SHA-256 do APK: `(cole aqui o resultado de sha256sum)`
+O GitHub mostra o código SHA-256 de cada arquivo na lista de arquivos desta Release, para você conferir se o download está íntegro.
 
 Histórico completo em [CHANGELOG.md](https://github.com/eusougeovani/entraai/blob/main/CHANGELOG.md).
