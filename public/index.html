@@ -67,7 +67,7 @@
     <nav class="abas">
       <button data-aba="cadastro" class="ativa">Cadastro</button>
       <button data-aba="lista">Lista</button>
-      <button data-aba="leitor">Portaria</button>
+      <button data-aba="leitor">Scanner</button>
       <button data-aba="config">Config</button>
     </nav>
 
@@ -137,11 +137,11 @@
         <div class="card so-dono">
           <h2>Equipe</h2>
           <p class="dica">Convide outras contas Google para este evento. <b>Administrador</b> cadastra, edita e exclui;
-            <b>Portaria</b> só vê a lista e confirma presença.</p>
+            <b>Validador</b> só vê a lista e confirma presença no Scanner, sem ver dados pessoais.</p>
           <input id="eq-email" type="email" placeholder="E-mail da conta Google" autocomplete="off" inputmode="email">
           <div class="filtros">
             <button type="button" data-eq-papel="admin" class="ativa">Administrador</button>
-            <button type="button" data-eq-papel="portaria">Portaria</button>
+            <button type="button" data-eq-papel="validador">Validador</button>
           </div>
           <button type="button" id="eq-add" class="btn azul grande">Convidar</button>
           <div id="eq-lista"></div>

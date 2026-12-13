@@ -168,7 +168,7 @@ O caminho mais confiável é uma **TWA (Trusted Web Activity)**, que roda no Chr
 | `usuarios/{uid}/config/evento` | `nome` e `empresa` |
 | `usuarios/{uid}/config/campos` | `ativos` e `personalizados` (campos a coletar) |
 | `usuarios/{uid}/config/contador` | `n`, último número de ordem usado |
-| `usuarios/{uid}/config/equipe` | `admins` e `portaria` (e-mails; `portaria` é o id interno do papel **Validador**) |
+| `usuarios/{uid}/config/equipe` | `admins` e `validador` (listas de e-mails da equipe) |
 | `acessos/{email}/espacos/{uid}` | convite: aponta para o evento do dono `uid` |
 
 O ID do documento do participante é o próprio código do QR Code. O número de ordem e a confirmação de presença usam **transações**: dois celulares não geram o mesmo número nem confirmam o mesmo QR ao mesmo tempo.

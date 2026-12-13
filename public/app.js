@@ -23,7 +23,7 @@ const db = getFirestore(app);
 // (as regras do Firestore garantem que ninguém lê ou altera o espaço de outra conta)
 let uid = null, emailUsuario = "", nomeUsuario = "";   // conta que fez login
 let espaco = null;                                      // uid do dono do evento em uso (o próprio ou o de quem convidou)
-let papel = "dono";                                     // "dono" | "admin" | "portaria"
+let papel = "dono";                                     // "dono" | "admin" | "validador"
 const colP = () => collection(db, "usuarios", espaco, "participantes");
 const refP = (codigo) => doc(db, "usuarios", espaco, "participantes", codigo);
 const refCfg = (nome) => doc(db, "usuarios", espaco, "config", nome);
@@ -125,9 +125,9 @@ function iniciarSincronizacao() {
     participantes = snap.docs.map((d) => d.data());
     carregado = true;
     renderLista(); renderContador();
-    if (papel !== "portaria") migrarDados();
+    if (papel !== "validador") migrarDados();
   }, erro));
-  if (papel !== "portaria") unsubs.push(onSnapshot(colPriv(), (snap) => {   // a portaria nunca recebe dados pessoais
+  if (papel !== "validador") unsubs.push(onSnapshot(colPriv(), (snap) => {   // o validador nunca recebe dados pessoais
     privados = {}; snap.docs.forEach((d) => (privados[d.id] = d.data().dados || {}));
     renderLista();
   }, erro));
@@ -146,7 +146,7 @@ function iniciarSincronizacao() {
   }, erro));
   if (papel === "dono") unsubs.push(onSnapshot(refCfg("equipe"), (s) => {
     const d = s.exists() ? s.data() : {};
-    equipe = { admins: d.admins || [], portaria: d.portaria || [] };
+    equipe = { admins: d.admins || [], validador: d.validador || [] };
     renderEquipe();
   }, erro));
 }
@@ -208,7 +208,7 @@ function renderContador() {
   $("#barra-pres").style.width = pct + "%"; $("#pct").textContent = tot ? pct + "%" : "";
 }
 
-// Cadastros antigos guardavam os dados pessoais no próprio documento (legível pela portaria): move para "privado"
+// Cadastros antigos guardavam os dados pessoais no próprio documento (legível pelo validador): move para "privado"
 async function migrarDados() {
   const antigos = participantes.filter((p) => p.dados && Object.keys(p.dados).length);
   if (!antigos.length || migrando || migracaoFalhou) return;
@@ -235,13 +235,13 @@ $$(".abas button").forEach((b) => (b.onclick = () => {
 /* =====================================================================
    EQUIPE — várias contas Google no mesmo evento
    dono: tudo, inclusive a equipe | administrador: cadastra, edita e exclui um a um
-   portaria: vê a lista e confirma presença
+   validador: vê a lista e confirma presença pelo Scanner, sem ver dados pessoais
    (a permissão real é garantida pelas regras do Firestore; a tela só esconde o que não cabe ao papel)
    ===================================================================== */
-let equipe = { admins: [], portaria: [] };
+let equipe = { admins: [], validador: [] };
 let eqPapel = "admin";
 let espacosCache = [];
-const ROTULO_PAPEL = { dono: "Dono", admin: "Administrador", portaria: "Portaria" };
+const ROTULO_PAPEL = { dono: "Dono", admin: "Administrador", validador: "Validador" };
 
 // Eventos aos quais esta conta tem acesso: o próprio + os de quem a convidou
 async function listarEspacos() {
@@ -253,7 +253,7 @@ async function listarEspacos() {
     for (const c of convites.docs) {
       try {   // o convite só vale se o dono ainda mantém esta conta na equipe (senão a leitura é negada)
         const eq = (await getDoc(doc(db, "usuarios", c.id, "config", "equipe"))).data() || {};
-        const aqui = (eq.admins || []).includes(emailUsuario) ? "admin" : (eq.portaria || []).includes(emailUsuario) ? "portaria" : null;
+        const aqui = (eq.admins || []).includes(emailUsuario) ? "admin" : (eq.validador || []).includes(emailUsuario) ? "validador" : null;
         if (!aqui) continue;
         const ev = await getDoc(doc(db, "usuarios", c.id, "config", "evento"));
         lista.push({ uid: c.id, papel: aqui, nome: ev.exists() ? ev.data().nome || "" : "", dono: c.data().donoNome || c.data().donoEmail || "outra conta" });
@@ -291,7 +291,7 @@ function entrar(alvo) {
   privados = {}; carregado = false; migracaoFalhou = false; $("#empresa-sub").textContent = "";
   participantes = []; eventoNome = ""; $("#evento").value = ""; renderLista(); renderContador();
   iniciarSincronizacao();
-  $(papel === "portaria" ? '[data-aba="leitor"]' : '[data-aba="cadastro"]').click();   // abre a aba certa para o papel
+  $(papel === "validador" ? '[data-aba="leitor"]' : '[data-aba="cadastro"]').click();   // abre a aba certa para o papel
 }
 
 $("#cfg-trocar").onclick = async () => {
@@ -307,7 +307,7 @@ $$("[data-eq-papel]").forEach((b) => (b.onclick = () => {
 }));
 
 function renderEquipe() {
-  const itens = [...equipe.admins.map((e) => [e, "Administrador"]), ...equipe.portaria.map((e) => [e, "Portaria"])];
+  const itens = [...equipe.admins.map((e) => [e, "Administrador"]), ...equipe.validador.map((e) => [e, "Validador"])];
   $("#eq-lista").innerHTML = itens.map(([e, p]) => `<div class="sw"><span>${esc(e)}<small class="dica">${p}</small></span>
     <span class="acoes-eq"><button type="button" class="mini-btn" data-eq-conv="${esc(e)}">Convite</button>
     <button type="button" class="rm-campo" data-eq-rm="${esc(e)}" aria-label="Remover">✕</button></span></div>`).join("")
@@ -318,9 +318,9 @@ $("#eq-add").onclick = async () => {
   const email = $("#eq-email").value.trim().toLowerCase();
   if (!/^\S+@\S+\.\S+$/.test(email)) return toast("E-mail inválido", true);
   if (email === emailUsuario) return toast("Esse é o seu e-mail: você já é o dono", true);
-  if (equipe.admins.includes(email) || equipe.portaria.includes(email)) return toast("Essa pessoa já está na equipe", true);
-  const nova = { admins: [...equipe.admins], portaria: [...equipe.portaria] };
-  nova[eqPapel === "admin" ? "admins" : "portaria"].push(email);
+  if (equipe.admins.includes(email) || equipe.validador.includes(email)) return toast("Essa pessoa já está na equipe", true);
+  const nova = { admins: [...equipe.admins], validador: [...equipe.validador] };
+  nova[eqPapel === "admin" ? "admins" : "validador"].push(email);
   try {
     const lote = writeBatch(db);
     lote.set(refCfg("equipe"), nova);
@@ -339,7 +339,7 @@ $("#eq-lista").addEventListener("click", (e) => {
 function pedirRemocao(email) {
   abrirModal("negado", `<h2>Remover da equipe?</h2><p><b>${esc(email)}</b> perderá o acesso a este evento.</p>`, [
     ["Sim, remover", "vermelho", async () => {
-      const nova = { admins: equipe.admins.filter((x) => x !== email), portaria: equipe.portaria.filter((x) => x !== email) };
+      const nova = { admins: equipe.admins.filter((x) => x !== email), validador: equipe.validador.filter((x) => x !== email) };
       try {
         const lote = writeBatch(db);
         lote.set(refCfg("equipe"), nova);
@@ -586,7 +586,7 @@ function renderLista() {
     .sort((a, b) => a.nomeCompleto.localeCompare(b.nomeCompleto, "pt-BR", { sensitivity: "base" }));
   if (!itens.length) {
     $("#lista").innerHTML = !participantes.length
-      ? `<li class="vazio">${ILUSTRACAO}<h3>Nenhum participante ainda</h3><p>Cadastre o primeiro para gerar a credencial com QR Code.</p>${papel !== "portaria" ? '<button type="button" class="btn azul" data-ir="cadastro">Cadastrar participante</button>' : ""}</li>`
+      ? `<li class="vazio">${ILUSTRACAO}<h3>Nenhum participante ainda</h3><p>Cadastre o primeiro para gerar a credencial com QR Code.</p>${papel !== "validador" ? '<button type="button" class="btn azul" data-ir="cadastro">Cadastrar participante</button>' : ""}</li>`
       : `<li class="vazio"><h3>Nada encontrado</h3><p>Tente outro nome, número ou filtro.</p></li>`;
     return;
   }
@@ -606,7 +606,7 @@ function abrirDetalhes(p) {
     ["Baixar credencial (PNG)", "azul", () => { fecharModal(); baixarCredencial(p); }],
     ["Enviar no WhatsApp", "verde", () => { fecharModal(); compartilhar([p]); }]
   ];
-  if (papel !== "portaria") botoes.push(["Excluir cadastro", "perigo-suave", () => pedirExclusao(p)]);
+  if (papel !== "validador") botoes.push(["Excluir cadastro", "perigo-suave", () => pedirExclusao(p)]);
   botoes.push(["Fechar", "cinza", fecharModal]);
   abrirModal("detalhes", `<span class="avatar-item grande ${p.presente ? "ok" : ""}">${p.presente ? "✓" : esc(iniciais(p.nomeCompleto))}</span>
     <h2>${esc(p.nomeCompleto)}</h2><p class="dica">${fmtOrdem(p.ordem)} · ${esc(p.tipo)}</p>
@@ -686,7 +686,7 @@ $("#btn-csv").onclick = () => {
 };
 
 /* =====================================================================
-   ABA 3 — LEITOR DE QR CODE (PORTARIA)
+   ABA 3 — SCANNER (leitor de QR Code)
    ===================================================================== */
 let scanner = null, camLigada = false, processando = false;
 

@@ -6,8 +6,8 @@ service cloud.firestore {
     function meuEmail() { return request.auth.token.email.lower(); }
     function ehDono(dono) { return request.auth != null && request.auth.uid == dono; }
     function equipe(dono) { return get(/databases/$(database)/documents/usuarios/$(dono)/config/equipe).data; }
-    function ehAdmin(dono) { return logado() && meuEmail() in equipe(dono).admins; }
-    function ehPortaria(dono) { return logado() && meuEmail() in equipe(dono).portaria; }
+    function ehAdmin(dono) { return logado() && meuEmail() in equipe(dono).get('admins', []); }
+    function ehValidador(dono) { return logado() && meuEmail() in equipe(dono).get('validador', []); }
 
     // Espaço de um evento: usuarios/{dono}/...
     match /usuarios/{dono} {
@@ -16,22 +16,22 @@ service cloud.firestore {
 
       // Configurações: a equipe lê; administradores gravam (menos a própria lista da equipe).
       match /config/{doc} {
-        allow read: if ehAdmin(dono) || ehPortaria(dono);
+        allow read: if ehAdmin(dono) || ehValidador(dono);
         allow write: if ehAdmin(dono) && doc != 'equipe';
       }
 
-      // Dados pessoais (CPF, WhatsApp, e-mail...): só dono e administradores. A portaria NÃO lê.
+      // Dados pessoais (CPF, WhatsApp, e-mail...): só dono e administradores. O validador NÃO lê.
       match /privado/{codigo} {
         allow read, create, update, delete: if ehAdmin(dono);
       }
 
       // Participantes: administradores cadastram, editam e excluem;
-      // a portaria só lê e confirma presença (altera apenas presente e horarioCheckin).
+      // o validador só lê e confirma presença (altera apenas presente e horarioCheckin).
       match /participantes/{codigo} {
-        allow read: if ehAdmin(dono) || ehPortaria(dono);
+        allow read: if ehAdmin(dono) || ehValidador(dono);
         allow create, delete: if ehAdmin(dono);
         allow update: if ehAdmin(dono)
-          || (ehPortaria(dono) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['presente', 'horarioCheckin']));
+          || (ehValidador(dono) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['presente', 'horarioCheckin']));
       }
     }
 

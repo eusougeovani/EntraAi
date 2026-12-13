@@ -801,9 +801,9 @@ main {
 
 body:not([data-papel="dono"]) .so-dono,
 body:not([data-papel="dono"]) #btn-excluir-todos,
-body[data-papel="portaria"] .so-admin,
-body[data-papel="portaria"] [data-aba="cadastro"],
-body[data-papel="portaria"] .item .excluir {
+body[data-papel="validador"] .so-admin,
+body[data-papel="validador"] [data-aba="cadastro"],
+body[data-papel="validador"] .item .excluir {
   display: none
 }
 
@@ -1128,8 +1128,8 @@ body[data-papel="portaria"] .item .excluir {
   min-height: 44px
 }
 
-body[data-papel="portaria"] #btn-json,
-body[data-papel="portaria"] #btn-csv {
+body[data-papel="validador"] #btn-json,
+body[data-papel="validador"] #btn-csv {
   display: none
 }
 
