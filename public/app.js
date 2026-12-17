@@ -2,10 +2,8 @@
    CREDENCIAMENTO DE EVENTOS — app.js (Vanilla JS ES6 modular + Firebase v11)
    ===================================================================== */
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-import {
-  getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect,
-  getRedirectResult, onAuthStateChanged, signOut
-}
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect,
+         getRedirectResult, onAuthStateChanged, signOut }
   from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, getDocs, writeBatch, deleteField, collection, onSnapshot, runTransaction }
   from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
@@ -64,7 +62,7 @@ function baixarBlob(blob, nome) {
 let participantes = [];
 let eventoNome = "", empresaNome = "";
 let camposCfg = { ativos: [], personalizados: [] };   // configuração salva
-let rascunho = { ativos: [], personalizados: [] };   // edição na aba Config (antes de salvar)
+let rascunho  = { ativos: [], personalizados: [] };   // edição na aba Config (antes de salvar)
 let filtro = "todos";
 let unsubs = [];
 
@@ -114,7 +112,7 @@ function iniciarSincronizacao() {
   const erro = (e) => {
     if (e.code === "permission-denied" && espaco !== uid) {   // o dono encerrou o seu acesso à equipe
       toast("Seu acesso a este evento foi encerrado. Voltando ao seu evento.", true);
-      try { localStorage.removeItem("entraai-espaco"); } catch (_) { }
+      try { localStorage.removeItem("entraai-espaco"); } catch (_) {}
       return entrar({ uid, papel: "dono", nome: "", dono: "" });
     }
     toast(e.code === "permission-denied"
@@ -246,7 +244,7 @@ const ROTULO_PAPEL = { dono: "Dono", admin: "Administrador", validador: "Validad
 // Eventos aos quais esta conta tem acesso: o próprio + os de quem a convidou
 async function listarEspacos() {
   const proprio = { uid, papel: "dono", nome: "", dono: "Meu evento" };
-  try { const s = await getDoc(doc(db, "usuarios", uid, "config", "evento")); proprio.nome = s.exists() ? s.data().nome || "" : ""; } catch (_) { }
+  try { const s = await getDoc(doc(db, "usuarios", uid, "config", "evento")); proprio.nome = s.exists() ? s.data().nome || "" : ""; } catch (_) {}
   const lista = [proprio];
   try {
     const convites = await getDocs(collection(db, "acessos", emailUsuario, "espacos"));
@@ -259,13 +257,13 @@ async function listarEspacos() {
         lista.push({ uid: c.id, papel: aqui, nome: ev.exists() ? ev.data().nome || "" : "", dono: c.data().donoNome || c.data().donoEmail || "outra conta" });
       } catch (_) { /* sem acesso: ignora */ }
     }
-  } catch (_) { }
+  } catch (_) {}
   return lista;
 }
 
 async function iniciarSessao() {
   espacosCache = await listarEspacos();
-  let salvo = null; try { salvo = localStorage.getItem("entraai-espaco"); } catch (_) { }
+  let salvo = null; try { salvo = localStorage.getItem("entraai-espaco"); } catch (_) {}
   const alvo = espacosCache.find((e) => e.uid === salvo);
   if (alvo) return entrar(alvo);
   if (espacosCache.length > 1) return abrirEscolhaEspaco();
@@ -283,7 +281,7 @@ function abrirEscolhaEspaco() {
 
 function entrar(alvo) {
   espaco = alvo.uid; papel = alvo.papel;                       // (antes de qualquer espera)
-  try { localStorage.setItem("entraai-espaco", espaco); } catch (_) { }
+  try { localStorage.setItem("entraai-espaco", espaco); } catch (_) {}
   document.body.dataset.papel = papel;
   const chip = $("#chip-papel"); chip.hidden = papel === "dono"; chip.textContent = `Equipe · ${ROTULO_PAPEL[papel]}`;
   $("#cfg-espaco").textContent = papel === "dono" ? "Você está no seu próprio evento."
@@ -354,7 +352,7 @@ function pedirRemocao(email) {
 
 async function enviarConvite(email) {
   const texto = `Você foi convidado(a) para a equipe do evento "${eventoNome || "EntraAí"}" no EntraAí. Entre com a conta Google ${email} em ${location.origin} e, na aba Config, toque em “Trocar de evento”.`;
-  if (navigator.share) { try { await navigator.share({ text: texto }); } catch (_) { } return; }
+  if (navigator.share) { try { await navigator.share({ text: texto }); } catch (_) {} return; }
   window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
 }
 
@@ -483,10 +481,8 @@ $("#form-cadastro").addEventListener("submit", async (e) => {
       for (const p of pessoas) {
         n++;
         const codigo = gerarToken();
-        const reg = {
-          ordem: n, nome: p.nome, sobrenome: p.sobrenome, nomeCompleto: `${p.nome} ${p.sobrenome}`,
-          tipo: p.tipo, codigo, presente: false, horarioCheckin: null
-        };
+        const reg = { ordem: n, nome: p.nome, sobrenome: p.sobrenome, nomeCompleto: `${p.nome} ${p.sobrenome}`,
+                      tipo: p.tipo, codigo, presente: false, horarioCheckin: null };
         tx.set(refP(codigo), reg); // ID do documento = código
         if (p.dados && Object.keys(p.dados).length) tx.set(refPriv(codigo), { dados: p.dados });   // dados pessoais, fora do cadastro público
         saida.push({ ...reg, dados: p.dados || {} });
@@ -569,10 +565,8 @@ $$("[data-filtro]").forEach((b) => (b.onclick = () => {
 // Dados extras exibidos na lista (o CPF não aparece aqui; só nos detalhes e nos backups)
 const resumo = (p) => Object.entries(dadosDe(p)).filter(([k]) => k !== "cpf")
   .map(([k, v]) => `${esc(rotuloCampo(k))}: ${esc(fmtValor(k, v))}`).join(" · ");
-const fmtTel = (d) => {
-  d = String(d).replace(/\D/g, ""); if (d.length > 11 && d.startsWith("55")) d = d.slice(2);
-  return d.length === 11 ? `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}` : d.length === 10 ? `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}` : d;
-};
+const fmtTel = (d) => { d = String(d).replace(/\D/g, ""); if (d.length > 11 && d.startsWith("55")) d = d.slice(2);
+  return d.length === 11 ? `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}` : d.length === 10 ? `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}` : d; };
 const fmtValor = (id, v) => id === "cpf" ? mascaraCpf(String(v)) : id === "whatsapp" ? fmtTel(v) : v;
 const iniciais = (nome) => nome.split(/\s+/).filter(Boolean).map((x) => x[0]).slice(0, 2).join("").toUpperCase();
 const ILUSTRACAO = '<svg viewBox="0 0 96 96" fill="none" aria-hidden="true"><rect x="22" y="10" width="52" height="68" rx="10" fill="currentColor" opacity=".16"/><rect x="22" y="10" width="52" height="68" rx="10" stroke="currentColor" stroke-width="3"/><rect x="32" y="22" width="12" height="12" rx="2" fill="currentColor"/><rect x="52" y="22" width="12" height="12" rx="2" fill="currentColor"/><rect x="32" y="42" width="12" height="12" rx="2" fill="currentColor"/><rect x="52" y="46" width="8" height="8" rx="2" fill="currentColor"/><circle cx="68" cy="72" r="16" fill="currentColor"/><path d="M60 72l6 6 11-12" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -686,6 +680,49 @@ $("#btn-csv").onclick = () => {
 };
 
 /* =====================================================================
+   SOM DO SCANNER — gerado no próprio aparelho (WebAudio), sem arquivos e funciona offline
+   lido: bip curto ao ler um QR válido | ok: presença confirmada | negado: QR inválido ou já usado
+   ===================================================================== */
+let audioCtx = null;
+const somLigado = () => { try { return localStorage.getItem("entraai-som") !== "0"; } catch (_) { return true; } };
+function desbloquearAudio() {                       // os navegadores só liberam o som depois de um toque do usuário
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+  } catch (_) {}
+}
+addEventListener("pointerdown", desbloquearAudio, { passive: true });
+function tom(freq, inicio, dur, tipo = "sine", vol = 0.35) {
+  const t0 = audioCtx.currentTime + inicio, o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.type = tipo; o.frequency.setValueAtTime(freq, t0);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol, t0 + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g).connect(audioCtx.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+}
+const SONS = {
+  lido:   () => tom(1200, 0, 0.09, "square", 0.12),
+  ok:     () => { tom(660, 0, 0.12); tom(880, 0.11, 0.12); tom(1320, 0.22, 0.22); },                       // três notas subindo
+  negado: () => { tom(220, 0, 0.22, "sawtooth", 0.22); tom(165, 0.25, 0.3, "sawtooth", 0.22); }            // dois graves descendo
+};
+function som(nome) {
+  if (!somLigado()) return;
+  desbloquearAudio(); if (!audioCtx) return;
+  const tocar = () => { try { SONS[nome](); } catch (_) {} };
+  audioCtx.state === "running" ? tocar() : audioCtx.resume().then(tocar).catch(() => {});
+}
+$("#cfg-som").checked = somLigado();
+$("#cfg-som").onchange = (e) => {
+  try { localStorage.setItem("entraai-som", e.target.checked ? "1" : "0"); } catch (_) {}
+  if (e.target.checked) som("ok");
+};
+$("#cfg-testar-som").onclick = () => {
+  if (!somLigado()) return toast("O som está desligado");
+  desbloquearAudio(); som("lido");
+  setTimeout(() => som("ok"), 500); setTimeout(() => som("negado"), 1400);
+};
+
+/* =====================================================================
    ABA 3 — SCANNER (leitor de QR Code)
    ===================================================================== */
 let scanner = null, camLigada = false, processando = false;
@@ -694,7 +731,7 @@ async function ligarCamera() {
   if (camLigada) return;
   if (!scanner) scanner = new Html5Qrcode("leitor");
   try {
-    await scanner.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 240, height: 240 } }, aoLer, () => { });
+    await scanner.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 240, height: 240 } }, aoLer, () => {});
     camLigada = true; processando = false;
     $("#status-camera").textContent = "📷 Câmera ativa — aponte para o QR Code.";
   } catch (e) {
@@ -702,7 +739,7 @@ async function ligarCamera() {
   }
 }
 async function pararCamera() {
-  if (scanner && camLigada) { try { await scanner.stop(); } catch (_) { } camLigada = false; }
+  if (scanner && camLigada) { try { await scanner.stop(); } catch (_) {} camLigada = false; }
   $("#status-camera").textContent = "Câmera desligada.";
 }
 $("#btn-camera").onclick = ligarCamera;
@@ -710,19 +747,19 @@ $("#btn-camera").onclick = ligarCamera;
 function aoLer(texto) {
   if (processando) return;
   processando = true;           // evita leituras duplicadas
-  try { scanner.pause(true); } catch (_) { }
+  try { scanner.pause(true); } catch (_) {}
   validar(texto);
 }
 function liberarLeitor() {
   $("#modal").hidden = true;
-  try { if (camLigada) scanner.resume(); } catch (_) { }
+  try { if (camLigada) scanner.resume(); } catch (_) {}
   processando = false;
 }
 
 $("#btn-manual").onclick = () => {
   const v = $("#manual").value.trim();
   if (!v || processando) return;
-  processando = true; try { scanner?.pause(true); } catch (_) { }
+  processando = true; try { scanner?.pause(true); } catch (_) {}
   $("#manual").value = ""; validar(v);
 };
 
@@ -747,13 +784,14 @@ function abrirModal(classe, html, botoes) {
   if (vibra && navigator.vibrate && navigator.userActivation?.hasBeenActive) navigator.vibrate(vibra);
 }
 
-const negado = (titulo, corpo) =>
-  abrirModal("negado", `<h2>${titulo}</h2><p>${corpo}</p>`, [["Ler próximo", "vermelho", liberarLeitor]]);
+const negado = (titulo, corpo) => { som("negado");
+  abrirModal("negado", `<h2>${titulo}</h2><p>${corpo}</p>`, [["Ler próximo", "vermelho", liberarLeitor]]); }
 
 async function validar(entrada) {
   const p = await buscar(entrada);
   if (!p) return negado("QR Code inválido ou não encontrado", "Confira o código ou use a validação manual.");
   if (p.presente) return negado("ACESSO NEGADO", `Este QR Code já foi utilizado por <b>${esc(p.nomeCompleto)}</b> às <b>${fmtHora(p.horarioCheckin)}</b>.`);
+  som("lido");
   abrirModal("leitura", `<div class="ordem">${fmtOrdem(p.ordem)}</div><div class="pessoa">${esc(p.nomeCompleto)}</div>
       <p>Deseja marcar presença para este participante?</p>`, [
     ["Sim, marcar presença", "verde", () => confirmar(p.codigo)],
@@ -774,6 +812,7 @@ async function confirmar(codigo) {
     });
     if (r.invalido) return negado("QR Code inválido ou não encontrado", "");
     if (r.ja) return negado("ACESSO NEGADO", `Este QR Code já foi utilizado por <b>${esc(r.ja.nomeCompleto)}</b> às <b>${fmtHora(r.ja.horarioCheckin)}</b>.`);
+    som("ok");
     abrirModal("sucesso", `<div class="check-grande">✓</div><h2>Presença confirmada</h2><p class="pessoa">${esc(r.p.nomeCompleto)}</p>`, []);
     setTimeout(liberarLeitor, 1300);   // fecha sozinho e libera o próximo
   } catch (err) { toast("Erro ao confirmar: " + (err.code || err.message), true); }
@@ -790,7 +829,7 @@ if ("serviceWorker" in navigator) {
     if (!jaTinhaControle || recarregou) return;
     recarregou = true; location.reload();
   });
-  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => { }));
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 }
 
 const VERSAO = "1.0.0";   // atualize a cada Release
@@ -808,7 +847,7 @@ function aplicarTema() {
   $$("[data-tema-op]").forEach((b) => b.classList.toggle("ativa", b.dataset.temaOp === p));
 }
 $$("[data-tema-op]").forEach((b) => (b.onclick = () => {
-  try { localStorage.setItem("entraai-tema", b.dataset.temaOp); } catch (_) { }
+  try { localStorage.setItem("entraai-tema", b.dataset.temaOp); } catch (_) {}
   aplicarTema();
 }));
 mqEscuro.addEventListener?.("change", aplicarTema);

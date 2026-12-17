@@ -39,7 +39,7 @@ O **EntraAí** é um web app (PWA) simples e rápido para controlar a entrada em
 - 🪪 **Credencial em PNG:** nome do evento, número, nome e QR Code. O QR leva **só o código único**; CPF e demais dados ficam no cadastro e **nunca aparecem na imagem**.
 - 💬 **Compartilhar no WhatsApp:** no celular, abre a folha de compartilhamento com a imagem; no computador, baixa o PNG e abre o WhatsApp Web na conversa do participante.
 - 📋 **Lista em tempo real (A–Z):** busca por nome, número ou dados extras, filtros Todos / Pendentes / Presentes e uma folha de detalhes por pessoa. Quem já entrou aparece em **verde**, com o horário.
-- 📷 **Scanner:** câmera traseira, confirmação com um toque, aviso de sucesso que libera o próximo e bloqueio de QR Code repetido ("ACESSO NEGADO — já utilizado por… às…").
+- 📷 **Scanner:** câmera traseira, confirmação com um toque, aviso de sucesso que libera o próximo, **som de confirmação** (opcional) e bloqueio de QR Code repetido ("ACESSO NEGADO — já utilizado por… às…").
 - ⌨️ **Validação manual:** digite `#001` ou o código caso a tela do convidado esteja danificada.
 - 📊 **Progresso:** o cabeçalho mostra o evento, a empresa e uma barra com o total de presentes.
 - 🗑️ **Exclusão:** apague um cadastro ou todos (com confirmação; "excluir todos" reinicia a numeração).
@@ -198,7 +198,6 @@ O ID do documento do participante é o próprio código do QR Code. O número de
 
 - [ ] Impressão de credenciais em lote
 - [ ] Importação de lista de convidados (CSV)
-- [ ] Som de confirmação no Scanner
 - [ ] Vários eventos por conta
 
 Veja o histórico de mudanças no [CHANGELOG](CHANGELOG.md).

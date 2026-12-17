@@ -48,7 +48,6 @@ Cada APK novo precisa ser assinado com **a mesma chave** do primeiro. Se a chave
 ## 4. Preparar a versão (pelo site do GitHub)
 
 Para cada versão nova:
-
 1. Abra `public/app.js`, clique no lápis e atualize a linha `const VERSAO = "..."`.
 2. Abra `CHANGELOG.md` e acrescente a nova versão (e o link no fim do arquivo).
 3. Abra `docs/RELEASE_NOTES.md` e atualize para a nova versão (nome do APK, destaques e novidades). Esse arquivo vira o texto da Release.
