@@ -9,25 +9,32 @@ service cloud.firestore {
     function ehAdmin(dono) { return logado() && meuEmail() in equipe(dono).get('admins', []); }
     function ehValidador(dono) { return logado() && meuEmail() in equipe(dono).get('validador', []); }
 
-    // Espaço de um evento: usuarios/{dono}/...
+    // Conta do organizador: usuarios/{dono}/...
+    //   evento principal ("Meu evento"): usuarios/{dono}/participantes, /privado, /config
+    //   outros eventos:                   usuarios/{dono}/eventos/{evento}/participantes, /privado, /config
+    // A equipe (config/equipe) é da conta e vale para todos os eventos dela.
     match /usuarios/{dono} {
-      // O dono (a conta que criou o evento) pode tudo, inclusive gerenciar a equipe.
+      // O dono (a conta que criou os eventos) pode tudo, inclusive gerenciar a equipe e os eventos.
       match /{document=**} { allow read, write: if ehDono(dono); }
 
-      // Configurações: a equipe lê; administradores gravam (menos a própria lista da equipe).
-      match /config/{doc} {
+      // Lista de eventos (nome, arquivado): a equipe lê; só o dono grava (regra acima).
+      match /eventos/{ev} { allow read: if ehAdmin(dono) || ehValidador(dono); }
+
+      // Configurações (do evento principal e dos outros eventos): a equipe lê; administradores gravam
+      // (menos a própria lista da equipe).
+      match /{path=**}/config/{doc} {
         allow read: if ehAdmin(dono) || ehValidador(dono);
         allow write: if ehAdmin(dono) && doc != 'equipe';
       }
 
       // Dados pessoais (CPF, WhatsApp, e-mail...): só dono e administradores. O validador NÃO lê.
-      match /privado/{codigo} {
+      match /{path=**}/privado/{codigo} {
         allow read, create, update, delete: if ehAdmin(dono);
       }
 
       // Participantes: administradores cadastram, editam e excluem;
       // o validador só lê e confirma presença (altera apenas presente e horarioCheckin).
-      match /participantes/{codigo} {
+      match /{path=**}/participantes/{codigo} {
         allow read: if ehAdmin(dono) || ehValidador(dono);
         allow create, delete: if ehAdmin(dono);
         allow update: if ehAdmin(dono)

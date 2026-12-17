@@ -20,14 +20,18 @@ const db = getFirestore(app);
 // Cada conta Google tem o seu próprio espaço de dados: usuarios/{uid}/...
 // (as regras do Firestore garantem que ninguém lê ou altera o espaço de outra conta)
 let uid = null, emailUsuario = "", nomeUsuario = "";   // conta que fez login
-let espaco = null;                                      // uid do dono do evento em uso (o próprio ou o de quem convidou)
+let espaco = null;                                      // uid do dono da conta em uso (a própria ou a de quem convidou)
+let evento = null;                                      // null = "Meu evento" (principal); texto = id de um evento criado em Config
+let eventoArquivado = false, nomeLista = "";             // nomeLista: nome do evento como aparece na lista de eventos
 let papel = "dono";                                     // "dono" | "admin" | "validador"
-const colP = () => collection(db, "usuarios", espaco, "participantes");
-const refP = (codigo) => doc(db, "usuarios", espaco, "participantes", codigo);
-const refCfg = (nome) => doc(db, "usuarios", espaco, "config", nome);
+const base = (...seg) => evento ? ["usuarios", espaco, "eventos", evento, ...seg] : ["usuarios", espaco, ...seg];
+const colP = () => collection(db, ...base("participantes"));
+const refP = (codigo) => doc(db, ...base("participantes", codigo));
+const refCfg = (nome) => doc(db, ...base("config", nome));
+const refEquipe = () => doc(db, "usuarios", espaco, "config", "equipe");   // a equipe é da conta: vale para todos os eventos
 // Dados pessoais (CPF, WhatsApp...) ficam em "privado", legíveis só por dono e administradores
-const colPriv = () => collection(db, "usuarios", espaco, "privado");
-const refPriv = (codigo) => doc(db, "usuarios", espaco, "privado", codigo);
+const colPriv = () => collection(db, ...base("privado"));
+const refPriv = (codigo) => doc(db, ...base("privado", codigo));
 let privados = {}, carregado = false, migracaoFalhou = false, migrando = false;
 const dadosDe = (p) => privados[p.codigo] || p.dados || {};
 
@@ -113,7 +117,7 @@ function iniciarSincronizacao() {
     if (e.code === "permission-denied" && espaco !== uid) {   // o dono encerrou o seu acesso à equipe
       toast("Seu acesso a este evento foi encerrado. Voltando ao seu evento.", true);
       try { localStorage.removeItem("entraai-espaco"); } catch (_) {}
-      return entrar({ uid, papel: "dono", nome: "", dono: "" });
+      return entrar({ uid, evento: null, papel: "dono", nome: "", principal: true });
     }
     toast(e.code === "permission-denied"
       ? "Sem permissão no Firestore: publique as regras novas (firestore.rules) e atualize o app."
@@ -142,7 +146,7 @@ function iniciarSincronizacao() {
     rascunho = JSON.parse(JSON.stringify(camposCfg));
     renderCfgCampos(); renderExtras(); renderLista();   // a lista usa os nomes dos campos
   }, erro));
-  if (papel === "dono") unsubs.push(onSnapshot(refCfg("equipe"), (s) => {
+  if (papel === "dono") unsubs.push(onSnapshot(refEquipe(), (s) => {
     const d = s.exists() ? s.data() : {};
     equipe = { admins: d.admins || [], validador: d.validador || [] };
     renderEquipe();
@@ -193,6 +197,7 @@ $("#cfg-salvar").onclick = async () => {
   const nome = $("#cfg-evento").value.trim(), empresa = $("#cfg-empresa").value.trim();
   try {
     await setDoc(refCfg("evento"), { nome, empresa }, { merge: true });
+    if (evento) await setDoc(doc(db, "usuarios", espaco, "eventos", evento), { nome }, { merge: true });   // nome na lista de eventos
     await setDoc(refCfg("campos"), { ativos: rascunho.ativos, personalizados: rascunho.personalizados });
     toast("Configurações salvas");
   } catch (err) { toast("Não foi possível salvar: " + (err.code || err.message), true); }
@@ -241,51 +246,72 @@ let eqPapel = "admin";
 let espacosCache = [];
 const ROTULO_PAPEL = { dono: "Dono", admin: "Administrador", validador: "Validador" };
 
-// Eventos aos quais esta conta tem acesso: o próprio + os de quem a convidou
+// Tudo que esta conta pode abrir: os eventos da própria conta + os das contas que a convidaram
+const chave = (e) => `${e.uid}|${e.evento || ""}`;
+const chaveAtual = () => `${espaco}|${evento || ""}`;
+const rotuloEvento = (e) => e.uid === uid
+  ? (e.principal ? `Meu evento${e.nome ? ": " + e.nome : ""}` : e.nome || "Evento sem nome")
+  : `${e.nome || (e.principal ? "Evento principal" : "Evento")} · ${e.dono} (${ROTULO_PAPEL[e.papel]})`;
+
 async function listarEspacos() {
-  const proprio = { uid, papel: "dono", nome: "", dono: "Meu evento" };
-  try { const s = await getDoc(doc(db, "usuarios", uid, "config", "evento")); proprio.nome = s.exists() ? s.data().nome || "" : ""; } catch (_) {}
-  const lista = [proprio];
+  const contas = [{ uid, papel: "dono", dono: "" }];
   try {
     const convites = await getDocs(collection(db, "acessos", emailUsuario, "espacos"));
     for (const c of convites.docs) {
       try {   // o convite só vale se o dono ainda mantém esta conta na equipe (senão a leitura é negada)
         const eq = (await getDoc(doc(db, "usuarios", c.id, "config", "equipe"))).data() || {};
         const aqui = (eq.admins || []).includes(emailUsuario) ? "admin" : (eq.validador || []).includes(emailUsuario) ? "validador" : null;
-        if (!aqui) continue;
-        const ev = await getDoc(doc(db, "usuarios", c.id, "config", "evento"));
-        lista.push({ uid: c.id, papel: aqui, nome: ev.exists() ? ev.data().nome || "" : "", dono: c.data().donoNome || c.data().donoEmail || "outra conta" });
+        if (aqui) contas.push({ uid: c.id, papel: aqui, dono: c.data().donoNome || c.data().donoEmail || "outra conta" });
       } catch (_) { /* sem acesso: ignora */ }
     }
   } catch (_) {}
-  return lista;
+  const itens = [];
+  for (const conta of contas) {
+    let nomePrincipal = "", principalArquivado = false;
+    try { const s = await getDoc(doc(db, "usuarios", conta.uid, "config", "evento")); nomePrincipal = s.exists() ? s.data().nome || "" : ""; } catch (_) {}
+    const extras = [];
+    try {
+      (await getDocs(collection(db, "usuarios", conta.uid, "eventos"))).docs.forEach((d) => {
+        const x = d.data() || {};
+        if (d.id === "principal") principalArquivado = !!x.arquivado;     // metadados do "Meu evento"
+        else extras.push({ ...conta, evento: d.id, nome: x.nome || "", arquivado: !!x.arquivado, criadoEm: x.criadoEm || "" });
+      });
+    } catch (_) {}
+    itens.push({ ...conta, evento: null, nome: nomePrincipal, principal: true, arquivado: principalArquivado });
+    itens.push(...extras.sort((a, b) => b.criadoEm.localeCompare(a.criadoEm)));
+  }
+  return itens;
 }
 
 async function iniciarSessao() {
   espacosCache = await listarEspacos();
   let salvo = null; try { salvo = localStorage.getItem("entraai-espaco"); } catch (_) {}
-  const alvo = espacosCache.find((e) => e.uid === salvo);
+  const alvo = espacosCache.find((e) => chave(e) === salvo);
   if (alvo) return entrar(alvo);
-  if (espacosCache.length > 1) return abrirEscolhaEspaco();
-  entrar(espacosCache[0]);
+  const ativos = espacosCache.filter((e) => !e.arquivado);
+  if (ativos.length > 1) return abrirEscolhaEspaco();
+  entrar(ativos[0] || espacosCache[0]);
 }
 
-function abrirEscolhaEspaco() {
-  abrirModal("", `<h2>Escolha o evento</h2><p class="dica">Você tem acesso a mais de um evento.</p>`,
-    espacosCache.map((e) => [
-      e.papel === "dono" ? `Meu evento${e.nome ? ": " + e.nome : ""}` : `${e.nome || "Evento"} · ${e.dono} (${ROTULO_PAPEL[e.papel]})`,
-      e.uid === espaco ? "azul" : "cinza",
-      () => { fecharModal(); entrar(e); }
-    ]));
+function abrirEscolhaEspaco(arquivados = false) {
+  const lista = espacosCache.filter((e) => !!e.arquivado === arquivados);
+  const botoes = lista.map((e) => [rotuloEvento(e), espaco && chave(e) === chaveAtual() ? "azul" : "cinza", () => { fecharModal(); entrar(e); }]);
+  const nArq = espacosCache.filter((e) => e.arquivado).length;
+  if (!arquivados && nArq) botoes.push([`Ver arquivados (${nArq})`, "cinza", () => abrirEscolhaEspaco(true)]);
+  if (arquivados) botoes.push(["Voltar", "cinza", () => abrirEscolhaEspaco(false)]);
+  else if (espaco) botoes.push(["Cancelar", "cinza", fecharModal]);
+  abrirModal("escolha", `<h2>${arquivados ? "Eventos arquivados" : "Escolha o evento"}</h2>${lista.length ? "" : '<p class="dica">Nenhum evento aqui.</p>'}`, botoes);
 }
 
 function entrar(alvo) {
-  espaco = alvo.uid; papel = alvo.papel;                       // (antes de qualquer espera)
-  try { localStorage.setItem("entraai-espaco", espaco); } catch (_) {}
+  espaco = alvo.uid; evento = alvo.evento || null; papel = alvo.papel; eventoArquivado = !!alvo.arquivado; nomeLista = alvo.nome || "";   // (antes de qualquer espera)
+  try { localStorage.setItem("entraai-espaco", chaveAtual()); } catch (_) {}
   document.body.dataset.papel = papel;
   const chip = $("#chip-papel"); chip.hidden = papel === "dono"; chip.textContent = `Equipe · ${ROTULO_PAPEL[papel]}`;
-  $("#cfg-espaco").textContent = papel === "dono" ? "Você está no seu próprio evento."
-    : `Você está no evento de ${alvo.dono || "outra conta"}, como ${ROTULO_PAPEL[papel]}.`;
+  $("#chip-arq").hidden = !eventoArquivado;
+  $("#cfg-espaco").textContent = `Você está em: ${rotuloEvento({ principal: !evento, nome: "", dono: "", ...alvo })}${eventoArquivado ? " (arquivado)" : ""}.`;
+  $("#ev-arquivar").textContent = eventoArquivado ? "Restaurar evento" : "Arquivar evento";
+  $("#ev-excluir").hidden = !evento;
   privados = {}; carregado = false; migracaoFalhou = false; $("#empresa-sub").textContent = "";
   participantes = []; eventoNome = ""; $("#evento").value = ""; renderLista(); renderContador();
   iniciarSincronizacao();
@@ -294,8 +320,74 @@ function entrar(alvo) {
 
 $("#cfg-trocar").onclick = async () => {
   espacosCache = await listarEspacos();
-  if (espacosCache.length < 2) return toast("Você ainda não foi convidado(a) para outro evento");
+  if (espacosCache.length < 2) return toast("Você só tem este evento por enquanto");
   abrirEscolhaEspaco();
+};
+
+// ---- Eventos da conta (somente o dono): criar, arquivar/restaurar e excluir ----
+$("#ev-novo").onclick = () => {
+  abrirModal("", `<h2>Novo evento</h2><input id="ev-nome" placeholder="Nome do evento" maxlength="60" autocomplete="off">`, [
+    ["Criar evento", "azul", async () => {
+      const nome = $("#ev-nome").value.trim();
+      if (!nome) return toast("Informe o nome do evento", true);
+      const id = "e" + Date.now().toString(36) + gerarToken().slice(0, 4).toLowerCase();
+      try {
+        const lote = writeBatch(db);
+        lote.set(doc(db, "usuarios", uid, "eventos", id), { nome, arquivado: false, criadoEm: new Date().toISOString() });
+        lote.set(doc(db, "usuarios", uid, "eventos", id, "config", "evento"), { nome, empresa: "" });
+        await lote.commit();
+        fecharModal(); espacosCache = await listarEspacos();
+        const novo = espacosCache.find((e) => e.uid === uid && e.evento === id);
+        if (novo) entrar(novo);
+        toast("Evento criado");
+      } catch (e) { toast("Não foi possível criar: " + (e.code || e.message), true); }
+    }],
+    ["Cancelar", "cinza", fecharModal]
+  ]);
+};
+
+$("#ev-arquivar").onclick = async () => {
+  const arquivar = !eventoArquivado;
+  try {
+    await setDoc(doc(db, "usuarios", uid, "eventos", evento || "principal"),
+      { arquivado: arquivar, ...(evento ? {} : { nome: "Meu evento" }) }, { merge: true });
+    toast(arquivar ? "Evento arquivado" : "Evento restaurado");
+    espacosCache = await listarEspacos();
+    const atual = espacosCache.find((e) => chave(e) === chaveAtual());
+    if (arquivar && espacosCache.some((e) => !e.arquivado)) abrirEscolhaEspaco(); else if (atual) entrar(atual);
+  } catch (e) { toast("Não foi possível alterar: " + (e.code || e.message), true); }
+};
+
+async function apagarColecao(ref) {
+  const docs = (await getDocs(ref)).docs;
+  for (let i = 0; i < docs.length; i += 400) {
+    const lote = writeBatch(db);
+    docs.slice(i, i + 400).forEach((d) => lote.delete(d.ref));
+    await lote.commit();
+  }
+}
+
+$("#ev-excluir").onclick = () => {
+  if (!evento) return;
+  const esperado = eventoNome || nomeLista || "EXCLUIR";
+  abrirModal("negado", `<h2>Excluir este evento?</h2>
+    <p>Serão apagados <b>todos os cadastros, dados pessoais e configurações</b> deste evento. Esta ação não pode ser desfeita. Baixe o backup antes.</p>
+    <input id="confirma-nome" placeholder="Digite “${esc(esperado)}” para confirmar" autocomplete="off">`, [
+    ["Excluir evento", "vermelho", async () => {
+      if ($("#confirma-nome").value.trim().toLowerCase() !== esperado.trim().toLowerCase()) return toast("Digite o nome do evento para confirmar", true);
+      try {
+        await apagarColecao(colP()); await apagarColecao(colPriv());
+        const lote = writeBatch(db);
+        ["evento", "campos", "contador"].forEach((n) => lote.delete(refCfg(n)));
+        lote.delete(doc(db, "usuarios", uid, "eventos", evento));
+        await lote.commit();
+        fecharModal(); toast("Evento excluído");
+        espacosCache = await listarEspacos();
+        entrar(espacosCache.find((e) => e.uid === uid && e.principal));
+      } catch (e) { toast("Não foi possível excluir: " + (e.code || e.message), true); }
+    }],
+    ["Cancelar", "cinza", fecharModal]
+  ]);
 };
 
 // ---- Gerenciar a equipe (somente o dono) ----
@@ -321,7 +413,7 @@ $("#eq-add").onclick = async () => {
   nova[eqPapel === "admin" ? "admins" : "validador"].push(email);
   try {
     const lote = writeBatch(db);
-    lote.set(refCfg("equipe"), nova);
+    lote.set(refEquipe(), nova);
     lote.set(doc(db, "acessos", email, "espacos", uid), { donoEmail: emailUsuario, donoNome: nomeUsuario, papel: eqPapel, em: new Date().toISOString() });
     await lote.commit();
     $("#eq-email").value = "";
@@ -340,7 +432,7 @@ function pedirRemocao(email) {
       const nova = { admins: equipe.admins.filter((x) => x !== email), validador: equipe.validador.filter((x) => x !== email) };
       try {
         const lote = writeBatch(db);
-        lote.set(refCfg("equipe"), nova);
+        lote.set(refEquipe(), nova);
         lote.delete(doc(db, "acessos", email, "espacos", uid));
         await lote.commit(); toast("Pessoa removida da equipe");
       } catch (e) { toast("Não foi possível remover: " + (e.code || e.message), true); }
@@ -351,7 +443,7 @@ function pedirRemocao(email) {
 }
 
 async function enviarConvite(email) {
-  const texto = `Você foi convidado(a) para a equipe do evento "${eventoNome || "EntraAí"}" no EntraAí. Entre com a conta Google ${email} em ${location.origin} e, na aba Config, toque em “Trocar de evento”.`;
+  const texto = `Você foi convidado(a) para a equipe de eventos de ${nomeUsuario || "um organizador"} no EntraAí. Entre com a conta Google ${email} em ${location.origin} e, na aba Config, toque em “Trocar de evento”.`;
   if (navigator.share) { try { await navigator.share({ text: texto }); } catch (_) {} return; }
   window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
 }
@@ -458,6 +550,7 @@ function lerExtras(el) {                             // valida e devolve { campo
 
 $("#form-cadastro").addEventListener("submit", async (e) => {
   e.preventDefault();
+  if (eventoArquivado) return toast("Evento arquivado: restaure em Config para editar", true);
   const tn = $("#titular-nome").value.trim(), ts = $("#titular-sobrenome").value.trim();
   if (!tn || !ts) return toast("Informe nome e sobrenome do titular", true);
   let pessoas;
@@ -800,6 +893,7 @@ async function validar(entrada) {
 }
 
 async function confirmar(codigo) {
+  if (eventoArquivado) return toast("Evento arquivado: restaure em Config para confirmar presenças", true);
   try {
     // Transação garante que dois celulares não confirmem o mesmo QR ao mesmo tempo
     const r = await runTransaction(db, async (tx) => {

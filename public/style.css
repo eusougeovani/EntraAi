@@ -240,3 +240,8 @@ body[data-papel="validador"] #btn-json,body[data-papel="validador"] #btn-csv{dis
 #modal-caixa{animation:subir .22s ease-out}
 .aba:not([hidden]){animation:aparecer .2s ease-out}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ===== Vários eventos ===== */
+.btn.perigo-suave{background:var(--perigo-fundo);color:var(--perigo-txt)}
+#modal-caixa.escolha{max-height:85vh;overflow:auto}
+.marca .chip-papel+.chip-papel{margin-left:0}

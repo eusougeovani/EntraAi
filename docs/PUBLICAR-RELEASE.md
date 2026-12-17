@@ -16,7 +16,8 @@ Antes de gerar o APK ou criar a Release, confira no site publicado (de preferên
 4. **Scanner:** leia o QR da credencial, confirme a presença e leia de novo (deve dar "ACESSO NEGADO").
 5. **Equipe:** convide uma segunda conta Google como **Validador**, entre com ela e confirme que ela vê a lista e o Scanner, mas **não** vê CPF nem WhatsApp, e que não consegue cadastrar nem excluir.
 6. **Remoção:** remova essa conta da equipe e confirme que ela perde o acesso.
-7. **Modo escuro e instalação:** alterne o tema e instale como app.
+7. **Eventos:** crie um evento novo em **Config → Novo evento**, cadastre alguém, arquive o evento e confirme que ele sai da lista (e volta em "Ver arquivados"). Teste também **Excluir evento** com um evento de teste.
+8. **Modo escuro, som e instalação:** alterne o tema, use **Testar som** e instale como app.
 
 ## 1. O que vem no arquivo do PWABuilder
 

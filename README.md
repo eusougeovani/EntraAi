@@ -33,7 +33,8 @@ O **EntraAí** é um web app (PWA) simples e rápido para controlar a entrada em
 ## 🚀 Funcionalidades
 
 - 🔐 **Login com Google, com espaço privado:** qualquer conta Google pode usar, e cada conta enxerga somente os próprios eventos.
-- 👥 **Equipe:** o dono convida outras contas Google para o mesmo evento, como **Administrador** ou **Validador**.
+- 🗂️ **Vários eventos por conta:** crie quantos eventos precisar, troque entre eles, **arquive** os que terminaram (ficam guardados e podem ser restaurados) ou **exclua** um evento inteiro. Cada evento tem a própria numeração, campos e lista.
+- 👥 **Equipe:** o dono convida outras contas Google, como **Administrador** ou **Validador**. A equipe vale para **todos os eventos da conta**.
 - 📝 **Cadastro com convidados:** número de ordem sequencial (`#001`, `#002`…) e um código único por pessoa.
 - 🧩 **Campos configuráveis:** além de nome e sobrenome, ative WhatsApp, e-mail, CPF, cargo, empresa/setor, observações ou crie até 5 campos próprios (ex.: "Mesa"). O CPF é validado.
 - 🪪 **Credencial em PNG:** nome do evento, número, nome e QR Code. O QR leva **só o código único**; CPF e demais dados ficam no cadastro e **nunca aparecem na imagem**.
@@ -95,7 +96,7 @@ O **EntraAí** é um web app (PWA) simples e rápido para controlar a entrada em
 
 1. O **dono** do evento abre **Config → Equipe**, digita o e-mail da conta Google da pessoa, escolhe **Administrador** ou **Validador** e toca em **Convidar**.
 2. Toque em **Convite** ao lado do nome para enviar a mensagem com o link do app.
-3. A pessoa entra com **a conta Google desse e-mail**. Se tiver mais de um evento, escolhe qual abrir; depois pode trocar em **Config → Trocar de evento**.
+3. A pessoa entra com **a conta Google desse e-mail** e escolhe qual evento abrir (os eventos de quem a convidou aparecem na lista); depois pode trocar em **Config → Trocar de evento**.
 4. Para remover alguém, toque no **✕**: o acesso termina na hora.
 
 > 💡 **Dicas para a entrada:** deixe o brilho alto, a tela sempre ligada e o celular conectado à internet. Cadastros e presenças dependem da conexão para sincronizar. Em **Config → Conta** você vê a versão instalada.
@@ -163,13 +164,17 @@ O caminho mais confiável é uma **TWA (Trusted Web Activity)**, que roda no Chr
 
 | Caminho | Conteúdo |
 | --- | --- |
+| `usuarios/{uid}/eventos/{id}` | `nome`, `arquivado`, `criadoEm` (lista de eventos). O id `principal` guarda só o estado de arquivamento do "Meu evento" |
 | `usuarios/{uid}/participantes/{codigo}` | `ordem`, `nome`, `sobrenome`, `nomeCompleto`, `tipo`, `codigo`, `presente`, `horarioCheckin` |
+| `usuarios/{uid}/eventos/{id}/participantes`, `/privado`, `/config` | mesma estrutura abaixo, para cada evento criado em **Config → Novo evento** |
 | `usuarios/{uid}/privado/{codigo}` | `dados`: campos extras (CPF, WhatsApp…). Só dono e administradores leem |
 | `usuarios/{uid}/config/evento` | `nome` e `empresa` |
 | `usuarios/{uid}/config/campos` | `ativos` e `personalizados` (campos a coletar) |
 | `usuarios/{uid}/config/contador` | `n`, último número de ordem usado |
-| `usuarios/{uid}/config/equipe` | `admins` e `validador` (listas de e-mails da equipe) |
+| `usuarios/{uid}/config/equipe` | `admins` e `validador` (listas de e-mails da equipe; vale para todos os eventos da conta) |
 | `acessos/{email}/espacos/{uid}` | convite: aponta para o evento do dono `uid` |
+
+O "Meu evento" (evento principal) usa os caminhos `usuarios/{uid}/...` diretamente; os eventos criados depois ficam em `usuarios/{uid}/eventos/{id}/...`.
 
 O ID do documento do participante é o próprio código do QR Code. O número de ordem e a confirmação de presença usam **transações**: dois celulares não geram o mesmo número nem confirmam o mesmo QR ao mesmo tempo.
 
@@ -198,7 +203,6 @@ O ID do documento do participante é o próprio código do QR Code. O número de
 
 - [ ] Impressão de credenciais em lote
 - [ ] Importação de lista de convidados (CSV)
-- [ ] Vários eventos por conta
 
 Veja o histórico de mudanças no [CHANGELOG](CHANGELOG.md).
 

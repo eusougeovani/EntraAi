@@ -38,6 +38,7 @@
       <img src="icon-192.png" class="marca-logo" alt="">
       <span class="marca-nome">Entra<b>Aí</b></span>
       <span id="chip-papel" class="chip-papel" hidden></span>
+      <span id="chip-arq" class="chip-papel" hidden>Arquivado</span>
       <button id="avatar" class="avatar" aria-label="Conta e configurações"><span id="avatar-letra">?</span></button>
     </div>
     <div class="titulo-evento">
@@ -120,7 +121,7 @@
       <button id="cfg-salvar" class="btn verde grande so-admin">Salvar configurações</button>
       <div class="card so-dono">
         <h2>Equipe</h2>
-        <p class="dica">Convide outras contas Google para este evento. <b>Administrador</b> cadastra, edita e exclui; <b>Validador</b> só vê a lista e confirma presença no Scanner, sem ver dados pessoais.</p>
+        <p class="dica">Convide outras contas Google para todos os eventos da sua conta. <b>Administrador</b> cadastra, edita e exclui; <b>Validador</b> só vê a lista e confirma presença no Scanner, sem ver dados pessoais.</p>
         <input id="eq-email" type="email" placeholder="E-mail da conta Google" autocomplete="off" inputmode="email">
         <div class="filtros">
           <button type="button" data-eq-papel="admin" class="ativa">Administrador</button>
@@ -139,6 +140,11 @@
         <h2>Evento em uso</h2>
         <p id="cfg-espaco" class="dica"></p>
         <button type="button" id="cfg-trocar" class="btn cinza">Trocar de evento</button>
+        <div class="so-dono">
+          <button type="button" id="ev-novo" class="btn azul">Novo evento</button>
+          <button type="button" id="ev-arquivar" class="btn cinza">Arquivar evento</button>
+          <button type="button" id="ev-excluir" class="btn perigo-suave" hidden>Excluir evento</button>
+        </div>
       </div>
       <div class="card">
         <h2>Aparência</h2>

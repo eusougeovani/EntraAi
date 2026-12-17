@@ -5,6 +5,7 @@ Todas as mudanças relevantes do EntraAí. Formato baseado em [Keep a Changelog]
 ## [Não lançado]
 
 ### Adicionado
+- **Vários eventos por conta:** crie, troque, arquive/restaure e exclua eventos em **Config**; o "Meu evento" continua sendo o evento principal. Cada evento tem cadastros, dados pessoais, campos e numeração próprios, e a equipe da conta vale para todos eles. Evento arquivado fica somente leitura na tela.
 - **Som no Scanner:** sons gerados no próprio aparelho ao ler o QR, confirmar a presença e negar um acesso. Liga e desliga em **Config → Scanner**, com botão **Testar som**.
 
 ## [1.0.0] - 2026-12-12
