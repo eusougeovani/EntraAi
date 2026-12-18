@@ -937,7 +937,7 @@ const prefTema = () => { try { return localStorage.getItem("entraai-tema") || "a
 function aplicarTema() {
   const p = prefTema(), escuro = p === "escuro" || (p === "auto" && mqEscuro.matches);
   document.documentElement.dataset.tema = escuro ? "escuro" : "claro";
-  document.querySelector('meta[name="theme-color"]').content = escuro ? "#0c3b2f" : "#0b5d46";
+  document.querySelector('meta[name="theme-color"]').content = escuro ? "#0c3b2f" : "#2b7360";
   $$("[data-tema-op]").forEach((b) => b.classList.toggle("ativa", b.dataset.temaOp === p));
 }
 $$("[data-tema-op]").forEach((b) => (b.onclick = () => {

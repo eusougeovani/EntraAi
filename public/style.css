@@ -3,17 +3,19 @@
    Cantos bem arredondados, cards tonais, barra de navegação inferior,
    botões em pílula, modal estilo "bottom sheet". Sem dependências externas.
    ===================================================================== */
+/* Paleta inspirada na ilustração do login: creme, verdes pastel (sálvia) e verde-escuro, com toque mostarda */
 :root{
-  --verde:#0b5d46; --verde-esc:#07463a; --verde-ok:#148f5f;
-  --tonal:#c8ecd9; --tonal-suave:#e6f3ec; --fundo:#f1f6f3; --card:#fff;
-  --txt:#111827; --txt-2:#4b5a53; --linha:#dbe5df; --perigo:#c62828;
-  --sombra:0 1px 2px rgba(16,40,30,.08),0 4px 14px rgba(16,40,30,.06);
-  --prim:#0b5d46; --on-prim:#fff; --acento:#0b5d46;
-  --campo-borda:#9bb0a5; --campo-bg:#fff;
-  --perigo-fundo:#fde7e7; --perigo-txt:#b3261e; --negado-bg:#fff3f2;
-  --ok-txt:#0a7a45; --ok-barra:#16a06b; --ok-fundo:#dcf5e6; --ok-txt2:#0a6b3d; --barra-ausente:#b7c7be;
-  --trilho:#cfd9d3; --alca:#c5d0ca; --toast-bg:#2b3631; --toast-txt:#fff; --aviso-txt:#07463a;
-  --topo-a:#0f6b50; --topo-b:#07463a;
+  --verde:#266752; --verde-esc:#164c40; --verde-ok:#2b7a5e;
+  --tonal:#d3e3c7; --tonal-suave:#eaf1dc; --fundo:#f8f3e3; --card:#fffdf7;
+  --txt:#1f2a24; --txt-2:#5b665e; --linha:#e4dcc0; --perigo:#c62828;
+  --sombra:0 1px 2px rgba(60,50,20,.08),0 4px 14px rgba(60,50,20,.07);
+  --prim:#266752; --on-prim:#fff; --acento:#266752;
+  --campo-borda:#a9b9a2; --campo-bg:#fffdf7;
+  --perigo-fundo:#fbe3dc; --perigo-txt:#b3261e; --negado-bg:#fff1ec;
+  --ok-txt:#1f6b4a; --ok-barra:#3f9a6e; --ok-fundo:#d9ecd0; --ok-txt2:#1c5a40; --barra-ausente:#c8cdb4;
+  --trilho:#cfd6bf; --alca:#d3cdb0; --toast-bg:#26332c; --toast-txt:#fff; --aviso-txt:#164c40;
+  --topo-a:#2b7360; --topo-b:#164c40;
+  --ouro:#f5c563; --marca-ai:#649b62;
   color-scheme:light;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -145,6 +147,7 @@ main{padding:16px 16px calc(100px + env(safe-area-inset-bottom));max-width:640px
   --ok-txt:#6fe0ac; --ok-barra:#2fbf86; --ok-fundo:#1d4a3a; --ok-txt2:#8aeabf; --barra-ausente:#4d6157;
   --trilho:#41524a; --alca:#4a5a53; --toast-bg:#dfe8e3; --toast-txt:#10201a; --aviso-txt:#b9e6d3;
   --topo-a:#0c3b2f; --topo-b:#05211a;
+  --ouro:#f5c563; --marca-ai:#9fd3a4;
 }
 :root[data-tema="escuro"] #leitor{box-shadow:0 0 0 1px var(--linha)}
 :root[data-tema="escuro"] .logo-login{box-shadow:0 0 0 1px var(--linha)}
@@ -165,7 +168,7 @@ body[data-papel="validador"] .item .excluir{display:none}
    v2 — novo cabeçalho, marca EntraAí, lista com avatares, folhas e movimento
    ===================================================================== */
 /* ---- Marca ---- */
-.marca-nome b,.marca-grande b{color:#6ee7b7;font-weight:800}
+.marca-nome b,.marca-grande b{color:var(--ouro);font-weight:800}
 
 /* ---- Cabeçalho ---- */
 .topo{padding:calc(10px + env(safe-area-inset-top)) 16px 14px}
@@ -183,7 +186,7 @@ body[data-papel="validador"] .item .excluir{display:none}
 .progresso-txt{display:flex;justify-content:space-between;align-items:baseline;font-size:.85rem}
 #contador{background:none;padding:0;border-radius:0}
 .barra{height:8px;background:rgba(255,255,255,.22);border-radius:999px;margin-top:6px;overflow:hidden}
-#barra-pres{height:100%;width:0;background:#6ee7b7;border-radius:999px;transition:width .4s}
+#barra-pres{height:100%;width:0;background:var(--ouro);border-radius:999px;transition:width .4s}
 .topo.compacto .titulo-evento small,.topo.compacto .progresso{display:none}
 .topo.compacto .titulo-evento{margin-top:6px}
 .topo.compacto .evento{font-size:1.15rem}
@@ -245,3 +248,27 @@ body[data-papel="validador"] #btn-json,body[data-papel="validador"] #btn-csv{dis
 .btn.perigo-suave{background:var(--perigo-fundo);color:var(--perigo-txt)}
 #modal-caixa.escolha{max-height:85vh;overflow:auto}
 .marca .chip-papel+.chip-papel{margin-left:0}
+
+/* =====================================================================
+   Tela de entrada com ilustração (imagem no topo, folha com curva embaixo)
+   ===================================================================== */
+#tela-login{min-height:100vh;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:0;background:var(--fundo)}
+.login-hero{flex:none;height:clamp(300px,52vh,540px);background:#f9e9c8 url(login-bg.jpg) center 55%/cover no-repeat}
+.login-sheet{position:relative;flex:1;background:var(--card);padding:6px 24px calc(28px + env(safe-area-inset-bottom))}
+.onda{position:absolute;left:0;right:0;top:-39px;width:100%;height:40px;fill:var(--card);display:block}
+#tela-login .login-conteudo{max-width:400px;margin:0 auto;width:100%;text-align:center;color:var(--txt)}
+#tela-login .logo-login{width:64px;height:64px;border-radius:18px;margin:0 auto 8px;box-shadow:var(--sombra)}
+#tela-login .marca-grande{font-size:2.3rem;color:var(--acento);letter-spacing:-1px;margin:0}
+#tela-login .marca-grande b{color:var(--marca-ai)}
+#tela-login .slogan{color:var(--txt-2);opacity:1;margin:2px 0 14px;font-size:1.05rem}
+#tela-login .login-chips span{background:var(--tonal-suave);color:var(--acento)}
+#tela-login .login-chips{margin-bottom:22px}
+#tela-login .btn-google{background:var(--card);color:var(--txt);border:1.5px solid var(--campo-borda);box-shadow:none}
+#tela-login .erro-txt{background:var(--perigo-fundo);color:var(--perigo-txt)!important}
+#tela-login .mini{color:var(--txt-2);opacity:1}
+@media (min-width:900px){   /* computador: ilustração à esquerda, formulário à direita */
+  #tela-login{flex-direction:row}
+  .login-hero{flex:1.15;height:auto;min-height:100vh;background-position:center 42%}
+  .login-sheet{flex:1;display:flex;align-items:center;justify-content:center;padding:32px}
+  .onda{display:none}
+}
